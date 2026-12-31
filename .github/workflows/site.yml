@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Tests every push and pull request. Publishes only when the repository variable
-# PAGES_ENABLED is "true", so nothing runs on a timer while the repo is private.
+# PAGES_ENABLED is "true", so the timer can be switched off without a code change.
 name: Site
 on:
   push:
@@ -45,6 +45,6 @@ jobs:
       - run: |
           mkdir _site
           cp -r index.html style.css js vendor data LICENSE _site/
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

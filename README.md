@@ -1,6 +1,6 @@
 # Donner truck map
 
-Can a truck get over Donner right now?
+Can a truck get over Donner right now? **See the page: https://stevejun1986.github.io/donner-truck-map/**
 
 One page for a normal five-axle tractor and trailer on I-80, with a separate answer westbound and eastbound: **No chains, Chains required, Max chains, Trucks held, Closed** or **Unknown**. Under each answer is Caltrans' own wording and its time.
 
@@ -64,7 +64,9 @@ Then open http://localhost:8080. The snapshot goes stale after 30 minutes; run i
 
 ## Publishing
 
-Off for now. To turn it on: make the repo public, set Pages to deploy from GitHub Actions, and add a repository variable `PAGES_ENABLED` set to `true`. The job then saves the road report, closures and camera list, and publishes every 10 minutes. GitHub can run it late, in which case the page goes to unknown.
+A GitHub Actions job saves the road report, closures and camera list and publishes the page, on every push to `main` and on a 10-minute timer. GitHub can run the timer late. If the road report gets too old, the page goes to unknown unless the chain control signs show a closure or hold.
+
+Publishing is on while the repository variable `PAGES_ENABLED` is `true` and Pages is set to deploy from GitHub Actions. To stop it, change the variable to `false`. The last published page stays up, and its road report ages out.
 
 ## Credits and license
 
