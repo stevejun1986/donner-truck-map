@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Tests every push and pull request. Publishes only when the repository variable
+# PAGES_ENABLED is "true", so nothing runs on a timer while the repo is private.
+name: Site
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '3/10 * * * *'
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event_name != 'schedule' || vars.PAGES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm test
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm run snapshot
+      - run: |
+          mkdir _site
+          cp -r index.html style.css js vendor data LICENSE _site/
+      - uses: actions/upload-pages-artifact@v4
+      - id: deploy
+        uses: actions/deploy-pages@v4

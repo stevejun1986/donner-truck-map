@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  MAX_AGE, directionsOf, groupPoints, isFresh, judgeCode, judgeDirection, judgeParagraph,
+  pacificTime, parseAlerts, parseChain, parseReport,
+} from '../js/status.js';
+
+const read = (f) => readFileSync(new URL(`fixtures/${f}`, import.meta.url), 'utf8');
+const realRows = parseChain(JSON.parse(read('chain-2026-12-31.json')));
+const realReport = parseReport(read('road-report-2026-12-31.html'));
+const NOW = Date.parse('2026-12-31T21:48:00Z'); // 1:48 PM Pacific
+const MIN = 60_000;
+
+const rows = (code = 'R-0', time = NOW) => ['East', 'West'].flatMap((direction) =>
+  Array.from({ length: 10 }, (_, i) => ({ direction, name: `P${i}`, lat: 39, lon: -120, code, text: code, inService: true, time })));
+const report = (...paragraphs) => ({ asOf: NOW, paragraphs });
+const CLEAR = 'No traffic restrictions are reported for this area.';
+const state = (r, rep, dir = 'East', now = NOW) => judgeDirection({ rows: r, report: rep }, dir, now).state;
+const DOUBLES = 'Is closed to all single drive axle tractors pulling doubles from Applegate (Placer Co) to the Nevada State Line';
+
+test('the real closure of Dec 31, 2026 reads closed both ways', () => {
+  assert.equal(realReport.asOf, Date.parse('2026-12-31T21:47:00Z'));
+  assert.equal(realReport.paragraphs.length, 8);
+  for (const d of ['East', 'West']) {
+    assert.equal(state(realRows, realReport, d), 'closed');
+    assert.equal(state(realRows, null, d), 'closed', 'from the chain feed alone');
+    assert.equal(state([], realReport, d), 'closed', 'from the report alone');
+  }
+});
+
+test('clear and fresh reads open', () => assert.equal(state(rows(), report(CLEAR)), 'open'));
+
+test('old data is never open', () => {
+  assert.equal(state(rows('R-0', NOW - MAX_AGE.chain - MIN), report(CLEAR)), 'unknown');
+  assert.equal(state(rows(), { ...report(CLEAR), asOf: NOW - MAX_AGE.report - MIN }), 'unknown');
+  const one = rows(); one[0].time = NOW - MAX_AGE.chain - MIN;
+  assert.equal(state(one, report(CLEAR)), 'unknown', 'one old sign is enough');
+  assert.equal(state(realRows, realReport, 'East', NOW + 60 * MIN), 'unknown', 'an old closure is not kept either');
+});
+
+test('missing or broken data is never open', () => {
+  for (const r of [[], undefined, rows().slice(0, 3), rows('R-0', null), rows('R-0', NaN), rows('R-0', NOW + 60 * MIN)]) {
+    assert.equal(state(r, report(CLEAR)), 'unknown');
+  }
+  for (const rep of [null, undefined, {}, report(), { asOf: null, paragraphs: [CLEAR] }, { asOf: NOW }]) {
+    assert.equal(state(rows(), rep), 'unknown');
+  }
+  const off = rows(); off[0].inService = false;
+  assert.equal(state(off, report(CLEAR)), 'unknown', 'a sign out of service');
+  assert.deepEqual(parseChain(null), []);
+  assert.deepEqual(parseReport('<html>Error</html>'), { asOf: null, paragraphs: [] });
+  assert.deepEqual(parseReport(undefined), { asOf: null, paragraphs: [] });
+});
+
+test('a doubles-only closure is not a closure for this truck', () => {
+  assert.equal(judgeParagraph(DOUBLES), 'note');
+  assert.equal(judgeParagraph(`${DOUBLES} - Due to traction concerns`), 'note');
+  assert.equal(state(rows(), report(DOUBLES)), 'open');
+  assert.equal(state(rows('MAX'), report(DOUBLES)), 'max');
+  assert.equal(state(rows('TTSD'), report(DOUBLES)), 'open');
+});
+
+test('doubles wording mixed with anything else is not waved through', () => {
+  assert.equal(judgeParagraph('Is closed to all single drive axle tractors pulling doubles and all tractor-semitrailer combinations at Applegate'), 'unknown');
+  assert.equal(judgeParagraph(`${DOUBLES} - Trucks are being held at Applegate`), 'unknown');
+  assert.equal(judgeParagraph('Is closed to all single drive axle tractors at Applegate'), 'unknown');
+  assert.equal(judgeParagraph('Is closed to all doubles at Applegate'), 'unknown');
+  assert.equal(state(rows(), report(DOUBLES, 'Is closed from Colfax (Placer Co) to the Nevada State line')), 'closed');
+});
+
+test('report wording', () => {
+  const cases = {
+    held: ['Is closed to all tractor-semitrailer combinations from Applegate (Placer Co) to the Nevada State Line',
+      'Eastbound trucks are being held at Applegate (Placer Co)', 'Westbound traffic is being held at Truckee',
+      'Is closed to all trucks from Applegate to the Nevada State Line'],
+    closed: ['Is closed from Colfax (Placer Co) to the Nevada State line at 1332 hrs on 12/31/26 - Due to spinouts',
+      '**For Westbound Traffic: Is closed at Truckee (Nevada Co) - Due to a collision'],
+    max: ['Eastbound trucks are being screened at Applegate (Placer Co) - Drivers must have maximum chains in their possession in order to proceed - Permit loads are prohibited'],
+    note: ['All westbound trucks are required to stop at the brake check area 0.5 mi west of Nyack (Placer Co)',
+      'The eastbound off-ramp at Colfax is closed'],
+    unknown: ['Is closed from 2100 hrs on 1/4/27 thru 0500 hrs at Colfax', 'Is closed at some place nobody has heard of',
+      'Trucks are doing something new at Applegate', 'Has reopened to trucks at Colfax',
+      'Westbound trucks must carry chains'],
+  };
+  for (const [want, list] of Object.entries(cases)) for (const t of list) assert.equal(judgeParagraph(t), want, t);
+});
+
+test('a direction only gets its own news; undirected news counts for both', () => {
+  const rep = report('Westbound trucks are being held at Mogul', CLEAR);
+  assert.equal(state(rows(), rep, 'West'), 'held');
+  assert.equal(state(rows(), rep, 'East'), 'open');
+  assert.deepEqual(directionsOf('Is closed at Colfax'), ['West', 'East']);
+});
+
+test('chains without a truck level stay unknown', () => {
+  assert.equal(state(rows('R-2'), report(CLEAR)), 'unknown');
+  assert.equal(state([...rows('R-2'), ...rows('MAX')], report(CLEAR)), 'max');
+});
+
+test('chain codes', () => {
+  assert.equal(judgeCode('RC'), 'closed');
+  assert.equal(judgeCode('TTA'), 'held');
+  for (const c of ['', undefined, 'Not Reported', 'ESC', 'VM', 'NEW', 'constructor']) assert.equal(judgeCode(c), 'unknown');
+});
+
+test('a code that contradicts its own wording is unknown', () => {
+  const r = rows('MAX'); r[0].text = 'Closed to traffic.';
+  assert.equal(state(r, report(CLEAR)), 'unknown');
+});
+
+test('signs at one place share a marker, worst first', () => {
+  const p = groupPoints(realRows, NOW).find((x) => x.name === 'Truckee' && x.direction === 'West');
+  assert.equal(p.signs.length, 2);
+  assert.equal(p.level, 'closed');
+});
+
+test('Pacific time, summer, winter and the repeated hour', () => {
+  assert.equal(pacificTime('2026-12-31', '13:43:02'), Date.parse('2026-12-31T21:43:02Z'));
+  assert.equal(pacificTime('2026-07-01', '13:00'), Date.parse('2026-07-01T20:00:00Z'));
+  assert.equal(pacificTime('2026-11-01', '01:30:00'), Date.parse('2026-11-01T08:30:00Z'));
+  for (const bad of [['', ''], [undefined, undefined], ['Not Reported', '01:00:00'], ['2026-03-08', '02:30:00']]) assert.equal(pacificTime(...bad), null);
+  assert.equal(isFresh(null, MIN, NOW), false);
+});
+
+test('alerts: old or missing is not "no alerts"', () => {
+  const f = { properties: { id: 'a', status: 'Actual', messageType: 'Alert', event: 'Blizzard Warning', ends: '2027-01-02T04:00:00-08:00' } };
+  const at = (m) => new Date(NOW - m * MIN).toISOString();
+  assert.equal(parseAlerts({ updated: at(1), features: [f] }, NOW).alerts.length, 1);
+  assert.equal(parseAlerts({ updated: at(1), features: [] }, NOW).ok, true);
+  assert.equal(parseAlerts({ updated: at(20), features: [] }, NOW).ok, false);
+  assert.equal(parseAlerts({ features: [] }, NOW).ok, false);
+  assert.equal(parseAlerts(undefined, NOW).ok, false);
+});
