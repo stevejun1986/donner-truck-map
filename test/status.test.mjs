@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   MAX_AGE, directionsOf, groupPoints, isFresh, judgeCode, judgeDirection, judgeParagraph,
-  pacificTime, parseAlerts, parseChain, parseReport,
+  pacificTime, parseAlerts, parseCams, parseChain, parseReport,
 } from '../js/status.js';
 
 const read = (f) => readFileSync(new URL(`fixtures/${f}`, import.meta.url), 'utf8');
@@ -114,6 +114,24 @@ test('signs at one place share a marker, worst first', () => {
   const p = groupPoints(realRows, NOW).find((x) => x.name === 'Truckee' && x.direction === 'West');
   assert.equal(p.signs.length, 2);
   assert.equal(p.level, 'closed');
+});
+
+test('a point keeps its id when the feed refreshes, so its bubble finds the new reading', () => {
+  const later = NOW + 16 * MIN;
+  const before = groupPoints(realRows, NOW);
+  const after = groupPoints(realRows.map((r) => ({ ...r, time: r.time + 16 * MIN })), later);
+  assert.deepEqual(after.map((p) => p.id), before.map((p) => p.id));
+  assert.equal(new Set(after.map((p) => p.id)).size, after.length);
+  assert.deepEqual(after.map((p) => p.level), before.map((p) => p.level));
+});
+
+test('camera list keeps only nearby I-80 cameras with a Caltrans picture', () => {
+  const cam = (name, longitude, route = 'I-80', url = 'https://cwwp2.dot.ca.gov/data/d3/cctv/image/a/a.jpg') => ({ cctv: {
+    inService: 'true', location: { route, locationName: name, latitude: '39.32', longitude }, imageData: { static: { currentImageURL: url } } } });
+  const got = parseCams({ data: [cam('East', '-120.2'), cam('West', '-120.6'), cam('Far', '-122.5'), cam('Other road', '-120.3', 'US-50'),
+    cam('Other site', '-120.3', 'I-80', 'https://example.com/a.jpg'), {}] });
+  assert.deepEqual(got.map((c) => c.name), ['West', 'East']);
+  assert.throws(() => parseCams({}));
 });
 
 test('Pacific time, summer, winter and the repeated hour', () => {

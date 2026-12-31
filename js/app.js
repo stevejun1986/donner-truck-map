@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {
-  DIRECTIONS, LABEL, MAX_AGE, SUMMIT, groupPoints, isFresh, judgeDirection, judgeRow,
-  milesFromSummit, parseAlerts, parseChain,
+  D3, DIRECTIONS, LABEL, MAX_AGE, SUMMIT, groupPoints, isFresh, judgeDirection, judgeRow,
+  parseAlerts, parseCams, parseChain,
 } from './status.js';
 
-const D3 = 'https://cwwp2.dot.ca.gov/data/d3';
 const TOWNS = { Summit: '39.32,-120.33', Truckee: '39.328,-120.183', Colfax: '39.1,-120.953', Sparks: '39.535,-119.753' };
 const REFRESH = 2 * 60_000;
+const MIN_GAP = 60_000; // coming back to the tab sooner than this doesn't fetch again
 
 const state = { rows: [], report: null, cams: null, towns: {} };
 const $ = (id) => document.getElementById(id);
@@ -16,6 +16,17 @@ function el(tag, props = {}, ...kids) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...kids.filter((k) => k != null && k !== ''));
   return node;
+}
+/** Changes only what differs, so selected text and keyboard focus survive a redraw. */
+function patch(parent, kids) {
+  const old = [...parent.childNodes];
+  if (old.length !== kids.length) { parent.replaceChildren(...kids); return; }
+  kids.forEach((kid, i) => {
+    const was = old[i];
+    if (was.isEqualNode(kid)) return;
+    if (was.nodeType === Node.ELEMENT_NODE && was.cloneNode(false).isEqualNode(kid.cloneNode(false))) patch(was, [...kid.childNodes]);
+    else was.replaceWith(kid);
+  });
 }
 const clock = (ms) => new Date(ms).toLocaleString('en-US', {
   timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
@@ -28,7 +39,8 @@ function age(ms, now = Date.now()) {
 const stamp = (ms) => (Number.isFinite(ms) ? `${clock(ms)} Pacific, ${age(ms)}` : 'time unknown');
 
 async function getJson(url) {
-  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(25_000) });
+  // no-cache still asks the server every time, but an unchanged feed isn't sent again.
+  const res = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(25_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -64,7 +76,7 @@ function drawStatus(now) {
     }
     return detail;
   });
-  $('status').replaceChildren(...bar, ...details);
+  patch($('status'), [...bar, ...details]);
 }
 
 // ---------- alerts ----------
@@ -88,7 +100,7 @@ function drawAlerts(now) {
     el('p', { textContent: `${a.starts > now ? `Starts ${clock(a.starts)}. ` : ''}${Number.isFinite(a.ends) ? `Until ${clock(a.ends)} Pacific.` : 'No end time given.'}` })));
   if (missing.length) out.push(el('p', { className: 'lead', textContent: `Alerts unknown for ${missing.join(', ')}.` }));
   else if (!out.length) out.push(el('p', { textContent: 'No alerts for Summit, Truckee, Colfax or Sparks.' }));
-  $('alerts').replaceChildren(...out);
+  patch($('alerts'), out);
 }
 
 // ---------- map ----------
@@ -108,31 +120,47 @@ const pin = (cls, size) => L.divIcon({ className: `pin ${cls}`, iconSize: [size,
 
 const PIN_ORDER = ['note', 'open', 'chains', 'max', 'unknown', 'held', 'closed'];
 let mapKey = '';
+let latest = new Map(); // newest point by id, so a bubble never shows an older reading than its pin
+const bubbles = new Map(); // point id -> { marker, box }
+function fillBubble(id) {
+  const p = latest.get(id), { box } = bubbles.get(id);
+  patch(box, [
+    el('b', { textContent: `${p.name}, ${p.direction}bound` }),
+    ...p.signs.map((s) => el('p', {}, el('b', { textContent: judgeRow(s, Date.now()) === 'unknown' ? `Unknown (last read ${s.code || 'nothing'}). ` : `${s.code}. ` }), s.text,
+      el('br'), el('span', { className: 'time', textContent: Number.isFinite(s.changed) ? `Set ${clock(s.changed)} Pacific` : 'Set time unknown' }))),
+    el('p', { className: 'time', textContent: `Feed: ${stamp(p.time)}` }),
+  ]);
+  return box;
+}
 function drawChain(now) {
   if (!map) return;
   const points = groupPoints(state.rows, now);
-  const key = JSON.stringify(points.map((p) => [p.name, p.level, p.signs.map((s) => [s.code, s.changed])]));
-  if (key === mapKey) return; // leave an open popup alone when nothing changed
+  latest = new Map(points.map((p) => [p.id, p]));
+  const key = JSON.stringify(points.map((p) => [p.id, p.name, p.level, p.signs.map((s) => [s.code, s.changed])]));
+  if (key === mapKey) { // same pins: keep them, and bring an open bubble up to date
+    for (const [id, { marker }] of bubbles) if (marker.isPopupOpen()) fillBubble(id);
+    return;
+  }
   mapKey = key;
   chainLayer.clearLayers();
+  bubbles.clear();
   for (const p of points) {
     const title = `${p.name}, ${p.direction}bound`;
-    L.marker([p.lat, p.lon], { icon: pin(p.level, 22), title, alt: `Chain control: ${title}`, zIndexOffset: 1000 * (1 + PIN_ORDER.indexOf(p.level)) }).bindPopup(() => el('div', {},
-      el('b', { textContent: title }),
-      ...p.signs.map((s) => el('p', {}, el('b', { textContent: judgeRow(s, Date.now()) === 'unknown' ? `Unknown (last read ${s.code || 'nothing'}). ` : `${s.code}. ` }), s.text,
-        el('br'), el('span', { className: 'time', textContent: Number.isFinite(s.changed) ? `Set ${clock(s.changed)} Pacific` : 'Set time unknown' }))),
-      el('p', { className: 'time', textContent: `Feed: ${stamp(p.time)}` }))).addTo(chainLayer);
+    const marker = L.marker([p.lat, p.lon], { icon: pin(p.level, 22), title, alt: `Chain control: ${title}`, zIndexOffset: 1000 * (1 + PIN_ORDER.indexOf(p.level)) });
+    bubbles.set(p.id, { marker, box: el('div') });
+    marker.bindPopup(() => fillBubble(p.id)).addTo(chainLayer);
   }
 }
 
 // ---------- cameras ----------
 
-function parseCams(json) {
-  if (!Array.isArray(json?.data)) throw new Error('unexpected format');
-  return json.data.map((x) => x.cctv).filter((c) => c?.location?.route === 'I-80').map((c) => ({
-    name: String(c.location.locationName), lat: parseFloat(c.location.latitude), lon: parseFloat(c.location.longitude),
-    inService: String(c.inService).toLowerCase() === 'true', url: String(c.imageData?.static?.currentImageURL ?? ''),
-  })).filter((c) => milesFromSummit(c.lat, c.lon) <= 65 && c.url.startsWith(`${D3}/cctv/image/`)).sort((a, b) => a.lon - b.lon);
+/** The saved list is a few KB; Caltrans' own is about 850 KB, so that is only the fallback. */
+async function loadCams() {
+  try {
+    const saved = await getJson('data/cameras.json');
+    if (saved.cams?.length && isFresh(saved.savedAt, MAX_AGE.cameraList, Date.now())) return saved.cams;
+  } catch { /* no saved list */ }
+  return parseCams(await getJson(`${D3}/cctv/cctvStatusD03.json`));
 }
 
 /** Loads a still only when asked. The time is the picture file's own Last-Modified. */
@@ -186,9 +214,9 @@ function drawAges(now) {
     ['Road report', state.report?.asOf, MAX_AGE.report],
     ...Object.keys(TOWNS).map((t) => [`Weather alerts, ${t}`, Date.parse(state.towns[t]?.updated ?? ''), MAX_AGE.alerts]),
   ];
-  $('ages').replaceChildren(...feeds.map(([name, t, max]) => el('li', {
+  patch($('ages'), [...feeds.map(([name, t, max]) => el('li', {
     textContent: `${name}: ${Number.isFinite(t) ? stamp(t) : 'missing'}${isFresh(t, max, now) ? '' : ' (not used)'}`,
-  })), el('li', { textContent: 'Cameras: each picture shows its own time' }));
+  })), el('li', { textContent: 'Cameras: each picture shows its own time' })]);
 }
 
 // Runs often, with or without a signal, so an answer goes unknown on time.
@@ -198,19 +226,22 @@ function draw() {
   document.querySelectorAll('.shot').forEach((b) => b.age?.());
 }
 
-let busy = false;
+let busy = false, lastGood = -Infinity;
 async function refresh() {
-  if (busy) return;
+  if (busy || Date.now() - lastGood < MIN_GAP) return;
   busy = true;
+  const started = Date.now();
+  let failed = false; // after any failure, the next try doesn't have to wait
   // A failed fetch keeps the last copy, which still ages out by its own timestamp.
-  const load = (p, use) => p.then(use).then(draw).catch((e) => console.warn(e));
+  const load = (p, use) => p.then(use).then(draw).catch((e) => { failed = true; console.warn(e); });
   await Promise.all([
     load(getJson(`${D3}/cc/ccStatusD03.json`), (j) => { state.rows = parseChain(j); }),
     load(getJson(`data/road-report.json?t=${Math.floor(Date.now() / 60_000)}`), (j) => { state.report = j; }),
     ...Object.entries(TOWNS).map(([t, p]) => load(getJson(`https://api.weather.gov/alerts/active?point=${p}`), (j) => { state.towns[t] = j; })),
-    state.cams ? null : getJson(`${D3}/cctv/cctvStatusD03.json`).then((j) => { state.cams = parseCams(j); drawCams(); })
-      .catch(() => $('cameras').replaceChildren(el('p', { textContent: 'Camera list not available. Trying again shortly.' }))),
+    state.cams ? null : loadCams().then((cams) => { state.cams = cams; drawCams(); })
+      .catch(() => { failed = true; $('cameras').replaceChildren(el('p', { textContent: 'Camera list not available. Trying again shortly.' })); }),
   ]);
+  if (!failed) lastGood = started;
   busy = false;
 }
 

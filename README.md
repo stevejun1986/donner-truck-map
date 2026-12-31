@@ -18,7 +18,7 @@ First version: status, chain control points, cameras and weather alerts. It cove
 
 ## Maximum ages
 
-Each is judged by the feed's own timestamp, not by when it was fetched.
+Except for the camera list, each is judged by the feed's own timestamp, not by when it was fetched.
 
 | Feed | Oldest allowed | How it gets here |
 |---|---|---|
@@ -26,8 +26,9 @@ Each is judged by the feed's own timestamp, not by when it was fetched.
 | I-80 road report | 30 minutes | Scheduled job, because Caltrans doesn't allow browser access |
 | Weather alerts | 15 minutes | Browser, direct |
 | Camera stills | 15 minutes, then greyed and marked old | Browser, direct, when tapped |
+| Camera list (names, places, in service or not) | 24 hours, by when it was saved | Scheduled job, or the browser directly if that copy is missing or old |
 
-The limits are in `js/status.js`. The page rechecks ages every 30 seconds and fetches again every 2 minutes.
+The limits are in `js/status.js`. The page rechecks ages every 30 seconds and fetches again every 2 minutes. A feed that hasn't changed isn't downloaded again.
 
 ## Run it
 

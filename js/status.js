@@ -8,6 +8,7 @@ export const MAX_AGE = {
   report: 30 * MIN,
   alerts: 15 * MIN,
   camera: 15 * MIN,
+  cameraList: 24 * 60 * MIN, // names and places only; each picture has its own time
 };
 const FUTURE_SLACK = 5 * MIN;
 const MIN_ROWS = 8; // fewer I-80 signs than this per direction means the feed is broken
@@ -102,7 +103,7 @@ export function groupPoints(rows, now) {
   const points = new Map();
   for (const row of rows) {
     const key = [row.lat, row.lon, row.direction].join();
-    if (!points.has(key)) points.set(key, { ...row, signs: [] });
+    if (!points.has(key)) points.set(key, { ...row, id: key, signs: [] });
     points.get(key).signs.push(row);
   }
   return [...points.values()].map((p) => ({ ...p, level: worst(p.signs.map((s) => judgeRow(s, now))) }));
@@ -238,6 +239,19 @@ export function judgeDirection({ rows, report }, direction, now) {
   if (level === 'unknown') why = [text.why, chain.why].filter(Boolean).join('. ');
   if (level === 'chains') why = 'Chains are required, but Caltrans doesn’t say max for trucks';
   return { direction, state: level === 'chains' ? 'unknown' : level, why, chain, report: text };
+}
+
+// ---------- cameras ----------
+
+export const D3 = 'https://cwwp2.dot.ca.gov/data/d3';
+
+/** I-80 cameras in range, west to east. Used by the page and by the snapshot. */
+export function parseCams(json) {
+  if (!Array.isArray(json?.data)) throw new Error('unexpected format');
+  return json.data.map((x) => x.cctv).filter((c) => c?.location?.route === 'I-80').map((c) => ({
+    name: String(c.location.locationName), lat: parseFloat(c.location.latitude), lon: parseFloat(c.location.longitude),
+    inService: String(c.inService).toLowerCase() === 'true', url: String(c.imageData?.static?.currentImageURL ?? ''),
+  })).filter((c) => milesFromSummit(c.lat, c.lon) <= 65 && c.url.startsWith(`${D3}/cctv/image/`)).sort((a, b) => a.lon - b.lon);
 }
 
 // ---------- weather alerts ----------
