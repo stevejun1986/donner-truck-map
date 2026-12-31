@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  MAX_AGE, directionsOf, groupPoints, isFresh, judgeCode, judgeDirection, judgeParagraph,
+  LABEL, MAX_AGE, directionsOf, groupPoints, isFresh, judgeCode, judgeDirection, judgeParagraph,
   pacificTime, parseAlerts, parseCams, parseChain, parseClosures, parseCsv, parseReport, parseSigns, signsAlong, sortClosures,
 } from '../js/status.js';
 
@@ -94,8 +94,10 @@ test('a direction only gets its own news; undirected news counts for both', () =
   assert.deepEqual(directionsOf('Is closed at Colfax'), ['West', 'East']);
 });
 
-test('chains without a truck level stay unknown', () => {
-  assert.equal(state(rows('R-2'), report(CLEAR)), 'unknown');
+test('chains without a truck level say so, and never no chains', () => {
+  const a = judgeDirection({ rows: rows('R-2'), report: report(CLEAR) }, 'West', NOW);
+  assert.equal(a.state, 'chains');
+  assert.match(a.why, /doesn’t say max/);
   assert.equal(state([...rows('R-2'), ...rows('MAX')], report(CLEAR)), 'max');
 });
 
@@ -134,16 +136,10 @@ test('camera list keeps only nearby I-80 cameras with a Caltrans picture', () =>
   assert.throws(() => parseCams({}));
 });
 
-test('chain control light: green, yellow, red, and grey when not sure', () => {
-  const light = (r, rep, now = NOW) => judgeDirection({ rows: r, report: rep }, 'West', now).light;
-  assert.deepEqual(light(rows(), report(CLEAR)), { color: 'green', text: 'No chains' });
-  assert.deepEqual(light(rows('R-2'), report(CLEAR)), { color: 'yellow', text: 'Chains required' });
-  assert.deepEqual(light(rows('MAX'), report(CLEAR)), { color: 'yellow', text: 'Max chains' });
-  assert.equal(light(rows('RC'), report(CLEAR)).color, 'red');
-  assert.equal(light(rows(), report('Is closed at the Nevada State Line')).color, 'red', 'a closure at the state line');
-  assert.equal(light(rows(), report('Westbound trucks are being held at the Nevada State Line')).color, 'red');
-  assert.equal(light(rows(), report(CLEAR), NOW + 60 * MIN).color, 'grey', 'old data is never green');
-  assert.equal(light([], null).color, 'grey');
+test('closures and holds at the state line count, and every answer has a label', () => {
+  assert.equal(state(rows(), report('Is closed at the Nevada State Line')), 'closed');
+  assert.equal(state(rows(), report('Westbound trucks are being held at the Nevada State Line'), 'West'), 'held');
+  for (const s of ['open', 'chains', 'max', 'held', 'closed', 'unknown']) assert.ok(LABEL[s], s);
 });
 
 test('CSV with quotes, commas, empty fields and either line ending', () => {

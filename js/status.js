@@ -17,7 +17,7 @@ const MIN_ROWS = 8; // fewer I-80 signs than this per direction means the feed i
 
 export const DIRECTIONS = ['West', 'East'];
 export const LABEL = {
-  open: 'Open', max: 'Max chains', held: 'Trucks held', closed: 'Closed', unknown: 'Unknown',
+  open: 'No chains', chains: 'Chains required', max: 'Max chains', held: 'Trucks held', closed: 'Closed', unknown: 'Unknown',
 };
 // "chains" = chains are required but the level for trucks is not stated.
 const RANK = { note: 0, open: 1, chains: 2, max: 3, unknown: 4, held: 5, closed: 6 };
@@ -232,15 +232,7 @@ function judgeReport(report, direction, now) {
 
 // ---------- the answer ----------
 
-/** The chain control light. Grey is not green: it means nobody should assume the road is clear. */
-const LIGHT = {
-  note: { color: 'green', text: 'No chains' }, open: { color: 'green', text: 'No chains' },
-  chains: { color: 'yellow', text: 'Chains required' }, max: { color: 'yellow', text: 'Max chains' },
-  held: { color: 'red', text: 'Trucks held' }, closed: { color: 'red', text: 'Closed' },
-  unknown: { color: 'grey', text: 'Unknown' },
-};
-
-/** Both sources have to be fresh and agree nothing worse is going on before this says Open or Max chains. */
+/** Both sources have to be fresh and agree nothing worse is going on before this says No chains or a chain level. */
 export function judgeDirection({ rows, report }, direction, now) {
   const chain = judgeChain(rows ?? [], direction, now);
   const text = judgeReport(report, direction, now);
@@ -248,7 +240,7 @@ export function judgeDirection({ rows, report }, direction, now) {
   let why = null;
   if (level === 'unknown') why = [text.why, chain.why].filter(Boolean).join('. ');
   if (level === 'chains') why = 'Chains are required, but Caltrans doesn’t say max for trucks';
-  return { direction, state: level === 'chains' ? 'unknown' : level, light: LIGHT[level] ?? LIGHT.unknown, why, chain, report: text };
+  return { direction, state: level, why, chain, report: text };
 }
 
 // ---------- cameras ----------

@@ -2,7 +2,7 @@
 
 Can a truck get over Donner right now?
 
-One page for a normal five-axle tractor and trailer on I-80, with a separate answer westbound and eastbound: **Open, Max chains, Trucks held, Closed** or **Unknown**. Under each answer is Caltrans' own wording and its time.
+One page for a normal five-axle tractor and trailer on I-80, with a separate answer westbound and eastbound: **No chains, Chains required, Max chains, Trucks held, Closed** or **Unknown**. Under each answer is Caltrans' own wording and its time.
 
 **Not official.** Posted signs and officers win. Check [Caltrans QuickMap](https://quickmap.dot.ca.gov/), call Caltrans at 800-427-7623, or see [Nevada 511](https://www.nvroads.com/).
 
@@ -10,9 +10,9 @@ It shows what Caltrans publishes for I-80 within 65 miles of the summit, westbou
 
 Caltrans' road weather stations are left out: when checked on December 31, 2026, that feed had not updated since May.
 
-## Chain control light
+## Chain control colors
 
-At the top, one for each direction:
+The boxes at the top, one for each direction:
 
 - **Green:** no chains.
 - **Yellow:** chains required, up to max chains.
@@ -22,9 +22,9 @@ At the top, one for each direction:
 ## How it decides
 
 - It reads two Caltrans sources: the chain control signs and the I-80 road report. The worse answer wins.
-- **Old or missing data is unknown, never open.** Open and Max chains need both sources to be fresh. One fresh source is enough for Closed or Trucks held.
+- **Old or missing data is unknown, never clear.** No chains, Chains required and Max chains need both sources to be fresh. One fresh source is enough for Closed or Trucks held.
 - A closure to single drive axle tractors pulling doubles is not a closure for this truck. Wording it can't sort is shown and marked unknown.
-- Chains required with no truck level given is also unknown.
+- Chains required with no truck level given shows as Chains required, with a note that Caltrans doesn't say max.
 - Message signs and lane closures are shown but don't change the answer.
 - A closure to all tractor-semitrailers shows as Trucks held, because cars may still be moving.
 

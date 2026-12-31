@@ -52,8 +52,6 @@ const getText = async (url) => (await get(url)).text();
 function drawStatus(now) {
   const open = new Set([...document.querySelectorAll('#status details[open]')].map((d) => d.id));
   const answers = DIRECTIONS.map((dir) => judgeDirection(state, dir, now));
-  patch($('light'), answers.map((a) => el('p', { className: `light ${a.light.color}` },
-    el('span', { textContent: `${a.direction}bound` }), el('strong', { textContent: a.light.text }))));
   // Both answers first, so they fit on a phone screen together. The wording follows.
   const bar = answers.map((a) => el('div', { className: `answer ${a.state}` },
     el('h2', { textContent: `${a.direction}bound` }), el('strong', { textContent: LABEL[a.state] })));
@@ -80,7 +78,10 @@ function drawStatus(now) {
     }
     return detail;
   });
-  patch($('status'), [...bar, ...details]);
+  // Color never stands alone: every box says its answer in words, and this says what the colors mean.
+  const key = el('p', { className: 'key' }, ...[['open', 'No chains'], ['max', 'Chains, up to max'], ['closed', 'Closed or trucks held'], ['unknown', 'Unknown']]
+    .flatMap(([c, text]) => [el('span', { className: `dot ${c}` }), `${text} `]));
+  patch($('status'), [...bar, key, ...details]);
 }
 
 // ---------- message signs ----------

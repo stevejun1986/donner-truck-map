@@ -7,15 +7,13 @@ body { margin: 0 auto; max-width: 60rem; padding: 0 1rem 2rem; background: var(-
 h1 { font-size: 1.5rem; margin: 1rem 0 0; } h2 { font-size: 1.3rem; margin: 2rem 0 .5rem; }
 header p, footer, .time { color: var(--dim); } header p { margin: .1rem 0 1rem; }
 a { color: var(--link); }
-#light-h { margin: .5rem 0; } #light { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; } #light + .key { margin: .4rem 0 1rem; }
-.light { margin: 0; padding: .5rem .8rem; border-radius: .6rem; color: #fff; background: var(--unknown); } .light span, .light strong { display: block; } .light strong { font-size: 1.3rem; line-height: 1.2; }
-.light.green { background: var(--open); } .light.yellow { background: var(--max); color: #14181c; } .light.red { background: var(--bad); }
+#chain-h { margin: .5rem 0; }
 #status { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
-#status .detail { grid-column: 1 / -1; }
+#status .detail, #status .key { grid-column: 1 / -1; } #status .key { margin: 0 0 .4rem; }
 @media (min-width: 42rem) { #status { align-items: start; } #status .detail { grid-column: auto; } }
 .answer { padding: .6rem .8rem .8rem; border-radius: .6rem; align-self: stretch; color: #fff; background: var(--unknown); }
 .answer h2 { margin: 0; font-size: 1.15rem; } .answer strong { display: block; font-size: clamp(1.7rem, 8.5vw, 2.8rem); line-height: 1.1; overflow-wrap: normal; }
-.answer.open { background: var(--open); } .answer.max { background: var(--max); color: #14181c; } .answer.held, .answer.closed { background: var(--bad); }
+.answer.open { background: var(--open); } .answer.max, .answer.chains { background: var(--max); color: #14181c; } .answer.held, .answer.closed { background: var(--bad); }
 .detail { padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); } .detail h3 { margin: 0 0 .5rem; font-size: 1.15rem; } .detail p { margin: 0 0 .6rem; } .detail p:last-child { margin: 0; }
 .time { font-size: 1rem; } .lead { font-weight: 600; }
 summary { cursor: pointer; padding: .6rem 0; min-height: 2.75rem; }
