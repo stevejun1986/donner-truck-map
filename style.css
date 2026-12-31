@@ -1,12 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-:root { color-scheme: light dark; --bg: #fff; --fg: #14181c; --dim: #4c5660; --line: #cfd5da; --card: #f3f5f7; --link: #0b57a4;
+:root { color-scheme: light; --bg: #fff; --fg: #14181c; --dim: #4c5660; --line: #cfd5da; --card: #f3f5f7; --link: #0b57a4;
   --open: #1b7a3d; --max: #f2b01e; --bad: #b3211e; --unknown: #59636d; --cam: #0b57a4; --sign: #7b2d8e; }
-@media (prefers-color-scheme: dark) { :root { --bg: #101418; --fg: #f1f4f6; --dim: #b0bac3; --line: #38424b; --card: #1a2026; --link: #8cc4ff; } }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #101418; --fg: #f1f4f6; --dim: #b0bac3; --line: #38424b; --card: #1a2026; --link: #8cc4ff; }
 * { box-sizing: border-box; }
 body { margin: 0 auto; max-width: 60rem; padding: 0 1rem 2rem; background: var(--bg); color: var(--fg); font: 1.125rem/1.45 system-ui, sans-serif; overflow-wrap: anywhere; }
 h1 { font-size: 1.5rem; margin: 1rem 0 0; } h2 { font-size: 1.3rem; margin: 2rem 0 .5rem; }
 header p, footer, .time { color: var(--dim); } header p { margin: .1rem 0 1rem; }
 a { color: var(--link); }
+header { padding-top: .8rem; } h1 { margin-top: 0; }
+header::after { content: ""; display: block; clear: both; }
+#theme { float: right; margin: 0 0 .3rem .8rem; min-height: 2.75rem; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); color: var(--fg); font: inherit; font-size: 1rem; cursor: pointer; }
 #chain-h { margin: .5rem 0; }
 #status { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
 #status .detail, #status .key { grid-column: 1 / -1; } #status .key { margin: 0 0 .4rem; }
@@ -34,6 +37,6 @@ button.cam-btn { cursor: pointer; }
 .board { margin: .3rem 0; padding: .3rem .6rem; border-radius: .3rem; background: #14181c; color: #ffc94d; font-weight: 700; }
 #cameras { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
 .shot img { display: block; width: 100%; height: auto; } .shot.old img { filter: grayscale(1); opacity: .5; } .old-tag { font-weight: 700; color: var(--bad); }
-@media (prefers-color-scheme: dark) { .old-tag { color: #ff9b94; } .leaflet-popup-content .old-tag { color: var(--bad); } }
+[data-theme="dark"] .old-tag { color: #ff9b94; } [data-theme="dark"] .leaflet-popup-content .old-tag { color: var(--bad); }
 .leaflet-popup-content a, .leaflet-control a { color: #0b57a4; } .leaflet-popup-content .time { color: #4c5660; }
 #ages { padding-left: 1.2rem; }
