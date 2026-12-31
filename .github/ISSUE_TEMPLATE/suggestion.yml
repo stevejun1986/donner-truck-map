@@ -1,0 +1,19 @@
+name: Suggestion or problem
+description: Something to add, change or fix on the page
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Leave out your name, company, load and location.
+        Don't use this for road emergencies: call 911. For road conditions, call Caltrans at 800-427-7623.
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change?
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: If the page was wrong, what did it say and what did Caltrans say?
+      description: Copy the exact Caltrans wording if you can, with where and when you saw it.

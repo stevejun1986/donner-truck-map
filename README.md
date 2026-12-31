@@ -70,4 +70,4 @@ Off for now. To turn it on: make the repo public, set Pages to deploy from GitHu
 
 Road data and cameras from [Caltrans](https://cwwp2.dot.ca.gov/), alerts from the [National Weather Service](https://www.weather.gov/), map © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), drawn with [Leaflet](https://leafletjs.com/) (BSD 2-Clause, in `vendor/leaflet`).
 
-Licensed under the GNU General Public License, version 3 or later. See [LICENSE](LICENSE). To suggest a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Licensed under the GNU General Public License, version 3 or later. See [LICENSE](LICENSE). To suggest a change, open an issue; see [CONTRIBUTING.md](CONTRIBUTING.md).
