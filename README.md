@@ -6,7 +6,18 @@ One page for a normal five-axle tractor and trailer on I-80, with a separate ans
 
 **Not official.** Posted signs and officers win. Check [Caltrans QuickMap](https://quickmap.dot.ca.gov/), call Caltrans at 800-427-7623, or see [Nevada 511](https://www.nvroads.com/).
 
-First version: status, chain control points, cameras and weather alerts. It covers California to the state line, plus Caltrans' signs just inside Nevada. It does not know about Nevada road closures.
+It shows what Caltrans publishes for I-80 within 65 miles of the summit, westbound first: status, chain control points, roadside message signs, lane and ramp closures, and cameras. Weather alerts are added from the National Weather Service. It covers California to the state line, plus Caltrans' signs just inside Nevada. It does not know about Nevada road closures.
+
+Caltrans' road weather stations are left out: when checked on December 31, 2026, that feed had not updated since May.
+
+## Chain control light
+
+At the top, one for each direction:
+
+- **Green:** no chains.
+- **Yellow:** chains required, up to max chains.
+- **Red:** I-80 is closed or trucks are held, at the state line or anywhere else in range.
+- **Grey:** unknown, because a source is missing, old or can't be sorted. Don't read it as clear.
 
 ## How it decides
 
@@ -14,6 +25,7 @@ First version: status, chain control points, cameras and weather alerts. It cove
 - **Old or missing data is unknown, never open.** Open and Max chains need both sources to be fresh. One fresh source is enough for Closed or Trucks held.
 - A closure to single drive axle tractors pulling doubles is not a closure for this truck. Wording it can't sort is shown and marked unknown.
 - Chains required with no truck level given is also unknown.
+- Message signs and lane closures are shown but don't change the answer.
 - A closure to all tractor-semitrailers shows as Trucks held, because cars may still be moving.
 
 ## Maximum ages
@@ -24,6 +36,8 @@ Except for the camera list, each is judged by the feed's own timestamp, not by w
 |---|---|---|
 | Chain control signs | 15 minutes | Browser, direct |
 | I-80 road report | 30 minutes | Scheduled job, because Caltrans doesn't allow browser access |
+| Message signs | 15 minutes | Browser, direct |
+| Lane and ramp closures | 30 minutes | Scheduled job, because the full list is about 700 KB |
 | Weather alerts | 15 minutes | Browser, direct |
 | Camera stills | 15 minutes, then greyed and marked old | Browser, direct, when tapped |
 | Camera list (names, places, in service or not) | 24 hours, by when it was saved | Scheduled job, or the browser directly if that copy is missing or old |
@@ -46,11 +60,11 @@ npm run snapshot
 npm run serve
 ```
 
-Then open http://localhost:8080. The snapshot goes stale after 30 minutes; run it again for a current road report.
+Then open http://localhost:8080. The snapshot goes stale after 30 minutes; run it again for a current road report and closures.
 
 ## Publishing
 
-Off for now. To turn it on: make the repo public, set Pages to deploy from GitHub Actions, and add a repository variable `PAGES_ENABLED` set to `true`. The job then saves the road report and publishes every 10 minutes. GitHub can run it late, in which case the page goes to unknown.
+Off for now. To turn it on: make the repo public, set Pages to deploy from GitHub Actions, and add a repository variable `PAGES_ENABLED` set to `true`. The job then saves the road report, closures and camera list, and publishes every 10 minutes. GitHub can run it late, in which case the page goes to unknown.
 
 ## Credits and license
 

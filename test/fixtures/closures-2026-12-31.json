@@ -1,0 +1,954 @@
+{
+ "data": [
+  {
+   "lcs": {
+    "index": "C80QB-0037-2027-01-04-21:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "West",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Long Ravine (Carpenter Rd)",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Colfax",
+      "beginLongitude": "-120.940993",
+      "beginLatitude": "39.121717",
+      "beginElevation": "2306",
+      "beginDirection": "",
+      "beginCounty": "Placer",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "34.992",
+      "beginAlignment": "",
+      "beginMilepost": "136.496"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Canyon Way / Placer Hills Rd",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Colfax",
+      "endLongitude": "-120.959958",
+      "endLatitude": "39.078553",
+      "endElevation": "2171",
+      "endDirection": "",
+      "endCounty": "Placer",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "31.794",
+      "endAlignment": "",
+      "endMilepost": "133.298"
+     }
+    },
+    "closure": {
+     "closureID": "C80QB",
+     "logNumber": "37",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-28",
+      "closureRequestTime": "12:00:31",
+      "closureRequestEpoch": "1798488031",
+      "closureStartDate": "2027-01-04",
+      "closureStartTime": "21:01:00",
+      "closureStartEpoch": "1799125260",
+      "closureEndDate": "2027-01-05",
+      "closureEndTime": "04:59:00",
+      "closureEndEpoch": "1799153940",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Mainline",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Fiber optic installation",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "Not Reported",
+     "lanesClosed": "2, RShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "true",
+     "code1097": {
+      "isCode1097": "false",
+      "code1097Timestamp": {
+       "code1097Date": "",
+       "code1097Time": "",
+       "code1097Epoch": ""
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "C80QB-0038-2027-01-05-21:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "West",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Long Ravine (Carpenter Rd)",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Colfax",
+      "beginLongitude": "-120.940993",
+      "beginLatitude": "39.121717",
+      "beginElevation": "2306",
+      "beginDirection": "",
+      "beginCounty": "Placer",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "34.992",
+      "beginAlignment": "",
+      "beginMilepost": "136.496"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Canyon Way / Placer Hills Rd",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Colfax",
+      "endLongitude": "-120.959958",
+      "endLatitude": "39.078553",
+      "endElevation": "2171",
+      "endDirection": "",
+      "endCounty": "Placer",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "31.794",
+      "endAlignment": "",
+      "endMilepost": "133.298"
+     }
+    },
+    "closure": {
+     "closureID": "C80QB",
+     "logNumber": "38",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-28",
+      "closureRequestTime": "12:00:31",
+      "closureRequestEpoch": "1798488031",
+      "closureStartDate": "2027-01-05",
+      "closureStartTime": "21:01:00",
+      "closureStartEpoch": "1799211660",
+      "closureEndDate": "2027-01-06",
+      "closureEndTime": "04:59:00",
+      "closureEndEpoch": "1799240340",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Mainline",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Fiber optic installation",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "Not Reported",
+     "lanesClosed": "2, RShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "true",
+     "code1097": {
+      "isCode1097": "false",
+      "code1097Timestamp": {
+       "code1097Date": "",
+       "code1097Time": "",
+       "code1097Epoch": ""
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "C80QB-0039-2027-01-06-21:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "West",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Long Ravine (Carpenter Rd)",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Colfax",
+      "beginLongitude": "-120.940993",
+      "beginLatitude": "39.121717",
+      "beginElevation": "2306",
+      "beginDirection": "",
+      "beginCounty": "Placer",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "34.992",
+      "beginAlignment": "",
+      "beginMilepost": "136.496"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Canyon Way / Placer Hills Rd",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Colfax",
+      "endLongitude": "-120.959958",
+      "endLatitude": "39.078553",
+      "endElevation": "2171",
+      "endDirection": "",
+      "endCounty": "Placer",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "31.794",
+      "endAlignment": "",
+      "endMilepost": "133.298"
+     }
+    },
+    "closure": {
+     "closureID": "C80QB",
+     "logNumber": "39",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-28",
+      "closureRequestTime": "12:00:31",
+      "closureRequestEpoch": "1798488031",
+      "closureStartDate": "2027-01-06",
+      "closureStartTime": "21:01:00",
+      "closureStartEpoch": "1799298060",
+      "closureEndDate": "2027-01-07",
+      "closureEndTime": "04:59:00",
+      "closureEndEpoch": "1799326740",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Mainline",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Fiber optic installation",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "Not Reported",
+     "lanesClosed": "2, RShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "true",
+     "code1097": {
+      "isCode1097": "false",
+      "code1097Timestamp": {
+       "code1097Date": "",
+       "code1097Time": "",
+       "code1097Epoch": ""
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "M80EB-0001-2026-12-30-13:30:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "West",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Route 80",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Citrus Heights",
+      "beginLongitude": "-121.317792",
+      "beginLatitude": "38.700311",
+      "beginElevation": "134",
+      "beginDirection": "West",
+      "beginCounty": "Sacramento",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "15.684",
+      "beginAlignment": "",
+      "beginMilepost": "99.203"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Antelope Weigh Station (WB)",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Citrus Heights",
+      "endLongitude": "-121.319171",
+      "endLatitude": "38.699264",
+      "endElevation": "131",
+      "endDirection": "West",
+      "endCounty": "Sacramento",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "15.684",
+      "endAlignment": "",
+      "endMilepost": "99.203"
+     }
+    },
+    "closure": {
+     "closureID": "M80EB",
+     "logNumber": "1",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-30",
+      "closureRequestTime": "13:23:00",
+      "closureRequestEpoch": "1798665780",
+      "closureStartDate": "2026-12-30",
+      "closureStartTime": "13:30:00",
+      "closureStartEpoch": "1798666200",
+      "closureEndDate": "2027-01-04",
+      "closureEndTime": "23:59:00",
+      "closureEndEpoch": "1799135940",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Off Ramp",
+     "typeOfClosure": "Full",
+     "typeOfWork": "Electrical Work",
+     "durationOfClosure": "Long Term",
+     "estimatedDelay": "5",
+     "lanesClosed": "All",
+     "totalExistingLanes": "5",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "true",
+      "code1097Timestamp": {
+       "code1097Date": "2026-12-30",
+       "code1097Time": "13:40:31",
+       "code1097Epoch": "1798666831"
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "P80TA-0001-2027-01-05-07:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "East",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Floriston Way",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Floriston",
+      "beginLongitude": "-120.025567",
+      "beginLatitude": "39.378058",
+      "beginElevation": "5511",
+      "beginDirection": "",
+      "beginCounty": "Nevada",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "26.060",
+      "beginAlignment": "",
+      "beginMilepost": "196.644"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Floriston Way",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Floriston",
+      "endLongitude": "-120.025567",
+      "endLatitude": "39.378058",
+      "endElevation": "5511",
+      "endDirection": "",
+      "endCounty": "Nevada",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "26.060",
+      "endAlignment": "",
+      "endMilepost": "196.644"
+     }
+    },
+    "closure": {
+     "closureID": "P80TA",
+     "logNumber": "1",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-17",
+      "closureRequestTime": "11:11:31",
+      "closureRequestEpoch": "1797534691",
+      "closureStartDate": "2027-01-05",
+      "closureStartTime": "07:01:00",
+      "closureStartEpoch": "1799161260",
+      "closureEndDate": "2027-01-05",
+      "closureEndTime": "17:01:00",
+      "closureEndEpoch": "1799197260",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Mainline",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Miscellaneous Work",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "0",
+     "lanesClosed": "RShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "false",
+      "code1097Timestamp": {
+       "code1097Date": "",
+       "code1097Time": "",
+       "code1097Epoch": ""
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "P80TA-0002-2027-01-06-07:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "East",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Floriston Way",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Floriston",
+      "beginLongitude": "-120.025567",
+      "beginLatitude": "39.378058",
+      "beginElevation": "5511",
+      "beginDirection": "",
+      "beginCounty": "Nevada",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "26.060",
+      "beginAlignment": "",
+      "beginMilepost": "196.644"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Floriston Way",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Floriston",
+      "endLongitude": "-120.025567",
+      "endLatitude": "39.378058",
+      "endElevation": "5511",
+      "endDirection": "",
+      "endCounty": "Nevada",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "26.060",
+      "endAlignment": "",
+      "endMilepost": "196.644"
+     }
+    },
+    "closure": {
+     "closureID": "P80TA",
+     "logNumber": "2",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-17",
+      "closureRequestTime": "11:11:31",
+      "closureRequestEpoch": "1797534691",
+      "closureStartDate": "2027-01-06",
+      "closureStartTime": "07:01:00",
+      "closureStartEpoch": "1799247660",
+      "closureEndDate": "2027-01-06",
+      "closureEndTime": "17:01:00",
+      "closureEndEpoch": "1799283660",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Mainline",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Miscellaneous Work",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "0",
+     "lanesClosed": "RShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "false",
+      "code1097Timestamp": {
+       "code1097Date": "",
+       "code1097Time": "",
+       "code1097Epoch": ""
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "P80TA-0003-2027-01-05-07:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "West",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Floriston Way",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Floriston",
+      "beginLongitude": "-120.025567",
+      "beginLatitude": "39.378058",
+      "beginElevation": "5511",
+      "beginDirection": "",
+      "beginCounty": "Nevada",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "26.060",
+      "beginAlignment": "",
+      "beginMilepost": "196.644"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Floriston Way",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Floriston",
+      "endLongitude": "-120.025567",
+      "endLatitude": "39.378058",
+      "endElevation": "5511",
+      "endDirection": "",
+      "endCounty": "Nevada",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "26.060",
+      "endAlignment": "",
+      "endMilepost": "196.644"
+     }
+    },
+    "closure": {
+     "closureID": "P80TA",
+     "logNumber": "3",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-17",
+      "closureRequestTime": "11:11:38",
+      "closureRequestEpoch": "1797534698",
+      "closureStartDate": "2027-01-05",
+      "closureStartTime": "07:01:00",
+      "closureStartEpoch": "1799161260",
+      "closureEndDate": "2027-01-05",
+      "closureEndTime": "17:01:00",
+      "closureEndEpoch": "1799197260",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Mainline",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Miscellaneous Work",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "0",
+     "lanesClosed": "RShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "false",
+      "code1097Timestamp": {
+       "code1097Date": "",
+       "code1097Time": "",
+       "code1097Epoch": ""
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "P80TA-0004-2027-01-06-07:01:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "West",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Floriston Way",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Floriston",
+      "beginLongitude": "-120.025567",
+      "beginLatitude": "39.378058",
+      "beginElevation": "5511",
+      "beginDirection": "",
+      "beginCounty": "Nevada",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "",
+      "beginPostmile": "26.060",
+      "beginAlignment": "",
+      "beginMilepost": "196.644"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Floriston Way",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Floriston",
+      "endLongitude": "-120.025567",
+      "endLatitude": "39.378058",
+      "endElevation": "5511",
+      "endDirection": "",
+      "endCounty": "Nevada",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "",
+      "endPostmile": "26.060",
+      "endAlignment": "",
+      "endMilepost": "196.644"
+     }
+    },
+    "closure": {
+     "closureID": "P80TA",
+     "logNumber": "4",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-17",
+      "closureRequestTime": "11:11:38",
+      "closureRequestEpoch": "1797534698",
+      "closureStartDate": "2027-01-06",
+      "closureStartTime": "07:01:00",
+      "closureStartEpoch": "1799247660",
+      "closureEndDate": "2027-01-06",
+      "closureEndTime": "17:01:00",
+      "closureEndEpoch": "1799283660",
+      "isClosureEndIndefinite": "false"
+     },
+     "facility": "Mainline",
+     "typeOfClosure": "Lane",
+     "typeOfWork": "Miscellaneous Work",
+     "durationOfClosure": "Standard",
+     "estimatedDelay": "0",
+     "lanesClosed": "RShoulder",
+     "totalExistingLanes": "2",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "false",
+      "code1097Timestamp": {
+       "code1097Date": "",
+       "code1097Time": "",
+       "code1097Epoch": ""
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "T80GB-0006-2026-12-25-02:15:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "East",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Route 80",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Soda Springs",
+      "beginLongitude": "-120.339800",
+      "beginLatitude": "39.340900",
+      "beginElevation": "7247",
+      "beginDirection": "East",
+      "beginCounty": "Nevada",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "R",
+      "beginPostmile": "5.469",
+      "beginAlignment": "R",
+      "beginMilepost": "176.612"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Donner Summit Rest Area (EB)",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Soda Springs",
+      "endLongitude": "-120.339800",
+      "endLatitude": "39.340900",
+      "endElevation": "7247",
+      "endDirection": "",
+      "endCounty": "Nevada",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "R",
+      "endPostmile": "5.469",
+      "endAlignment": "R",
+      "endMilepost": "176.612"
+     }
+    },
+    "closure": {
+     "closureID": "T80GB",
+     "logNumber": "6",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-25",
+      "closureRequestTime": "02:11:26",
+      "closureRequestEpoch": "1798193486",
+      "closureStartDate": "2026-12-25",
+      "closureStartTime": "02:15:00",
+      "closureStartEpoch": "1798193700",
+      "closureEndDate": "2999-12-31",
+      "closureEndTime": "23:59:00",
+      "closureEndEpoch": "32503708740",
+      "isClosureEndIndefinite": "true"
+     },
+     "facility": "Rest Area",
+     "typeOfClosure": "Full",
+     "typeOfWork": "Snow Removal",
+     "durationOfClosure": "Long Term",
+     "estimatedDelay": "Not Reported",
+     "lanesClosed": "All",
+     "totalExistingLanes": "1",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "true",
+      "code1097Timestamp": {
+       "code1097Date": "2026-12-25",
+       "code1097Time": "02:39:41",
+       "code1097Epoch": "1798195181"
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  },
+  {
+   "lcs": {
+    "index": "T80GB-0007-2026-12-25-02:15:00",
+    "recordTimestamp": {
+     "recordDate": "2026-12-31",
+     "recordTime": "14:38:01",
+     "recordEpoch": "1798756681"
+    },
+    "location": {
+     "travelFlowDirection": "West",
+     "begin": {
+      "beginDistrict": "3",
+      "beginLocationName": "Route 80",
+      "beginFreeFormDescription": "",
+      "beginNearbyPlace": "Norden",
+      "beginLongitude": "-120.340300",
+      "beginLatitude": "39.342800",
+      "beginElevation": "7253",
+      "beginDirection": "West",
+      "beginCounty": "Nevada",
+      "beginRoute": "I-80",
+      "beginRouteSuffix": "",
+      "beginPostmilePrefix": "R",
+      "beginPostmile": "5.923",
+      "beginAlignment": "L",
+      "beginMilepost": "177.211"
+     },
+     "end": {
+      "endDistrict": "3",
+      "endLocationName": "Donner Summit Rest Area (WB)",
+      "endFreeFormDescription": "",
+      "endNearbyPlace": "Norden",
+      "endLongitude": "-120.340300",
+      "endLatitude": "39.342800",
+      "endElevation": "7253",
+      "endDirection": "",
+      "endCounty": "Nevada",
+      "endRoute": "I-80",
+      "endRouteSuffix": "",
+      "endPostmilePrefix": "R",
+      "endPostmile": "5.923",
+      "endAlignment": "L",
+      "endMilepost": "177.211"
+     }
+    },
+    "closure": {
+     "closureID": "T80GB",
+     "logNumber": "7",
+     "closureTimestamp": {
+      "closureRequestDate": "2026-12-25",
+      "closureRequestTime": "02:13:05",
+      "closureRequestEpoch": "1798193585",
+      "closureStartDate": "2026-12-25",
+      "closureStartTime": "02:15:00",
+      "closureStartEpoch": "1798193700",
+      "closureEndDate": "2999-12-31",
+      "closureEndTime": "23:59:00",
+      "closureEndEpoch": "32503708740",
+      "isClosureEndIndefinite": "true"
+     },
+     "facility": "Rest Area",
+     "typeOfClosure": "Full",
+     "typeOfWork": "Snow Removal",
+     "durationOfClosure": "Long Term",
+     "estimatedDelay": "Not Reported",
+     "lanesClosed": "All",
+     "totalExistingLanes": "1",
+     "isCHINReportable": "false",
+     "code1097": {
+      "isCode1097": "true",
+      "code1097Timestamp": {
+       "code1097Date": "2026-12-25",
+       "code1097Time": "02:40:02",
+       "code1097Epoch": "1798195202"
+      }
+     },
+     "code1098": {
+      "isCode1098": "false",
+      "code1098Timestamp": {
+       "code1098Date": "",
+       "code1098Time": "",
+       "code1098Epoch": ""
+      }
+     },
+     "code1022": {
+      "isCode1022": "false",
+      "code1022Timestamp": {
+       "code1022Date": "",
+       "code1022Time": "",
+       "code1022Epoch": ""
+      }
+     }
+    }
+   }
+  }
+ ]
+}

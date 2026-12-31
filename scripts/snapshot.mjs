@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Caltrans' road report can't be read from a browser on another site, so the
 // scheduled job saves it for the page. The page decides whether it is too old.
-// The camera list is saved too, because Caltrans' own copy is about 850 KB.
+// The camera and closure lists are saved too, because Caltrans' own copies are
+// about 850 KB and 700 KB.
 import { mkdir, writeFile } from 'node:fs/promises';
-import { D3, parseCams, parseReport } from '../js/status.js';
+import { D3, parseCams, parseClosures, parseReport } from '../js/status.js';
 
 const TRIES = 3;
 async function get(url) {
@@ -38,6 +39,17 @@ async function saveReport() {
   }
 }
 
+async function saveClosures() {
+  try {
+    const out = parseClosures(JSON.parse(await get(`${D3}/lcs/lcsStatusD03.json`)));
+    await writeFile('data/closures.json', JSON.stringify(out));
+    console.log(`Saved ${out.closures.length} closures, as of ${out.asOf && new Date(out.asOf).toISOString()}`);
+  } catch (e) {
+    // An earlier copy still ages out by its own time. With none, the page says unknown.
+    console.warn(`::warning::Closures not saved: ${e.message}`);
+  }
+}
+
 async function saveCams() {
   try {
     const cams = parseCams(JSON.parse(await get(`${D3}/cctv/cctvStatusD03.json`)));
@@ -51,4 +63,4 @@ async function saveCams() {
 }
 
 await mkdir('data', { recursive: true });
-await Promise.all([saveReport(), saveCams()]);
+await Promise.all([saveReport(), saveClosures(), saveCams()]);

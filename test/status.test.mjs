@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   MAX_AGE, directionsOf, groupPoints, isFresh, judgeCode, judgeDirection, judgeParagraph,
-  pacificTime, parseAlerts, parseCams, parseChain, parseReport,
+  pacificTime, parseAlerts, parseCams, parseChain, parseClosures, parseCsv, parseReport, parseSigns, signsAlong, sortClosures,
 } from '../js/status.js';
 
 const read = (f) => readFileSync(new URL(`fixtures/${f}`, import.meta.url), 'utf8');
@@ -130,8 +130,59 @@ test('camera list keeps only nearby I-80 cameras with a Caltrans picture', () =>
     inService: 'true', location: { route, locationName: name, latitude: '39.32', longitude }, imageData: { static: { currentImageURL: url } } } });
   const got = parseCams({ data: [cam('East', '-120.2'), cam('West', '-120.6'), cam('Far', '-122.5'), cam('Other road', '-120.3', 'US-50'),
     cam('Other site', '-120.3', 'I-80', 'https://example.com/a.jpg'), {}] });
-  assert.deepEqual(got.map((c) => c.name), ['West', 'East']);
+  assert.deepEqual(got.map((c) => c.name), ['East', 'West']);
   assert.throws(() => parseCams({}));
+});
+
+test('chain control light: green, yellow, red, and grey when not sure', () => {
+  const light = (r, rep, now = NOW) => judgeDirection({ rows: r, report: rep }, 'West', now).light;
+  assert.deepEqual(light(rows(), report(CLEAR)), { color: 'green', text: 'No chains' });
+  assert.deepEqual(light(rows('R-2'), report(CLEAR)), { color: 'yellow', text: 'Chains required' });
+  assert.deepEqual(light(rows('MAX'), report(CLEAR)), { color: 'yellow', text: 'Max chains' });
+  assert.equal(light(rows('RC'), report(CLEAR)).color, 'red');
+  assert.equal(light(rows(), report('Is closed at the Nevada State Line')).color, 'red', 'a closure at the state line');
+  assert.equal(light(rows(), report('Westbound trucks are being held at the Nevada State Line')).color, 'red');
+  assert.equal(light(rows(), report(CLEAR), NOW + 60 * MIN).color, 'grey', 'old data is never green');
+  assert.equal(light([], null).color, 'grey');
+});
+
+test('CSV with quotes, commas, empty fields and either line ending', () => {
+  assert.deepEqual(parseCsv('a,b,c\r\n1,"x, ""y"" z",\r\n,,3\n'), [{ a: '1', b: 'x, "y" z', c: '' }, { a: '', b: '', c: '3' }]);
+  assert.deepEqual(parseCsv(''), []);
+});
+
+test('message signs read word for word, in travel order', () => {
+  const signs = parseSigns(read('signs-2026-12-31.csv'));
+  assert.equal(signs.length, 21);
+  const west = signsAlong(signs, 'West'), east = signsAlong(signs, 'East');
+  assert.equal(west.length + east.length, signs.length, 'no sign is dropped');
+  assert.equal(west[0].name, 'Prosser Village Rd');
+  assert.deepEqual(west[0].pages, ['ROAD CLOSED 5 MILES AHEAD SPINOUTS', 'ALL VEHICLES MUST TAKE EXIT']);
+  assert.deepEqual(east.find((s) => s.name === 'Gilardi Rd').pages, ['ROAD CLOSED AT COLFAX SPINOUTS', 'TURNING ALL TRUCKS AT APPLEGATE']);
+  assert.deepEqual(west.find((s) => s.name === 'Eagle Lakes Rd').pages, []);
+  assert.equal(west.find((s) => s.name === 'Cisco Grove').inService, false);
+  assert.ok(signs.every((s) => Number.isFinite(s.time) && s.pages.length <= 2));
+  assert.throws(() => parseSigns('<html>Error</html>'));
+  assert.throws(() => parseSigns(''));
+});
+
+test('closures: under way, planned, westbound first, and never kept when old', () => {
+  const raw = JSON.parse(read('closures-2026-12-31.json'));
+  const saved = parseClosures(raw);
+  assert.equal(saved.asOf, Date.parse('2026-12-31T22:38:01Z'));
+  const r = sortClosures(saved, saved.asOf + MIN);
+  assert.deepEqual(r.active.map((c) => [c.where, c.direction, c.times[0].end]),
+    [['Donner Summit Rest Area (WB)', 'West', null], ['Donner Summit Rest Area (EB)', 'East', null]]);
+  assert.ok(r.planned.length > 0 && r.planned[0].direction === 'West');
+  assert.equal(sortClosures(saved, saved.asOf + MAX_AGE.closures + MIN).ok, false);
+  for (const bad of [null, undefined, {}, { asOf: null, closures: [] }]) assert.equal(sortClosures(bad, NOW).ok, false);
+  assert.equal(parseClosures({ data: [] }).asOf, null);
+  assert.throws(() => parseClosures({}));
+  for (const code of ['code1098', 'code1022']) {
+    const done = structuredClone(raw);
+    for (const x of done.data) x.lcs.closure[code] = { [`isCode${code.slice(4)}`]: 'true' };
+    assert.equal(parseClosures(done).closures.length, 0, `${code} is over`);
+  }
 });
 
 test('Pacific time, summer, winter and the repeated hour', () => {

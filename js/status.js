@@ -6,6 +6,8 @@ const MIN = 60_000;
 export const MAX_AGE = {
   chain: 15 * MIN,
   report: 30 * MIN,
+  signs: 15 * MIN,
+  closures: 30 * MIN,
   alerts: 15 * MIN,
   camera: 15 * MIN,
   cameraList: 24 * 60 * MIN, // names and places only; each picture has its own time
@@ -230,6 +232,14 @@ function judgeReport(report, direction, now) {
 
 // ---------- the answer ----------
 
+/** The chain control light. Grey is not green: it means nobody should assume the road is clear. */
+const LIGHT = {
+  note: { color: 'green', text: 'No chains' }, open: { color: 'green', text: 'No chains' },
+  chains: { color: 'yellow', text: 'Chains required' }, max: { color: 'yellow', text: 'Max chains' },
+  held: { color: 'red', text: 'Trucks held' }, closed: { color: 'red', text: 'Closed' },
+  unknown: { color: 'grey', text: 'Unknown' },
+};
+
 /** Both sources have to be fresh and agree nothing worse is going on before this says Open or Max chains. */
 export function judgeDirection({ rows, report }, direction, now) {
   const chain = judgeChain(rows ?? [], direction, now);
@@ -238,20 +248,96 @@ export function judgeDirection({ rows, report }, direction, now) {
   let why = null;
   if (level === 'unknown') why = [text.why, chain.why].filter(Boolean).join('. ');
   if (level === 'chains') why = 'Chains are required, but Caltrans doesn’t say max for trucks';
-  return { direction, state: level === 'chains' ? 'unknown' : level, why, chain, report: text };
+  return { direction, state: level === 'chains' ? 'unknown' : level, light: LIGHT[level] ?? LIGHT.unknown, why, chain, report: text };
 }
 
 // ---------- cameras ----------
 
 export const D3 = 'https://cwwp2.dot.ca.gov/data/d3';
 
-/** I-80 cameras in range, west to east. Used by the page and by the snapshot. */
+/** I-80 cameras in range, east to west: the order a westbound load meets them. */
 export function parseCams(json) {
   if (!Array.isArray(json?.data)) throw new Error('unexpected format');
   return json.data.map((x) => x.cctv).filter((c) => c?.location?.route === 'I-80').map((c) => ({
     name: String(c.location.locationName), lat: parseFloat(c.location.latitude), lon: parseFloat(c.location.longitude),
     inService: String(c.inService).toLowerCase() === 'true', url: String(c.imageData?.static?.currentImageURL ?? ''),
-  })).filter((c) => milesFromSummit(c.lat, c.lon) <= 65 && c.url.startsWith(`${D3}/cctv/image/`)).sort((a, b) => a.lon - b.lon);
+  })).filter((c) => milesFromSummit(c.lat, c.lon) <= 65 && c.url.startsWith(`${D3}/cctv/image/`)).sort((a, b) => b.lon - a.lon);
+}
+
+// ---------- message signs ----------
+
+/** CSV with quoted fields. Returns one object per row, keyed by the header. */
+export function parseCsv(text) {
+  const rows = [[]];
+  for (const [, quoted, plain, end] of String(text ?? '').matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r?\n|$)/g)) {
+    rows.at(-1).push(quoted === undefined ? plain : quoted.replace(/""/g, '"'));
+    if (end !== ',') rows.push([]);
+  }
+  const [head, ...body] = rows;
+  return body.filter((r) => r.length === head.length).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));
+}
+
+const signName = (s) => s.replace(/_/g, ' ').replace(/^\d+ - /, '').replace(/^EMS - \w+ \/ /, '').replace(/ \/ [EW]B \([^)]*\)$/, '').trim();
+
+/** Caltrans' roadside message signs on I-80 in range. Shown word for word; they don't change the answer. */
+export function parseSigns(text) {
+  const all = parseCsv(text);
+  if (!all.length || !('phase1Line1' in all[0])) throw new Error('unexpected format');
+  return all.filter((r) => r.route === 'I-80').map((r) => ({
+    id: r.index, name: signName(r.locationName), direction: r.direction, lat: parseFloat(r.latitude), lon: parseFloat(r.longitude),
+    inService: r.inService.toLowerCase() === 'true',
+    pages: [1, 2].map((p) => [1, 2, 3].map((l) => r[`phase${p}Line${l}`].trim()).filter((t) => t && t !== 'Not Reported').join(' ')).filter(Boolean),
+    time: pacificTime(r.recordDate, r.recordTime), changed: pacificTime(r.messageDate, r.messageTime),
+  })).filter((s) => milesFromSummit(s.lat, s.lon) <= 65);
+}
+
+/** One direction's signs, in the order a driver meets them. */
+export const signsAlong = (signs, direction) => signs.filter((s) => s.direction === direction)
+  .sort((a, b) => (direction === 'West' ? b.lon - a.lon : a.lon - b.lon));
+
+// ---------- lane closures ----------
+
+const yes = (v) => String(v).toLowerCase() === 'true';
+const epoch = (v) => (Number(v) > 0 ? Number(v) * 1000 : null);
+
+/** I-80 closures in range that are under way or start within a week. Run by the snapshot: the feed is about 700 KB. */
+export function parseClosures(json) {
+  if (!Array.isArray(json?.data)) throw new Error('unexpected format');
+  const all = json.data.map((x) => x.lcs).filter((c) => c?.closure && c.location?.begin);
+  const times = all.map((c) => epoch(c.recordTimestamp?.recordEpoch));
+  const asOf = times.length && times.every(Boolean) ? Math.min(...times) : null;
+  const closures = all.filter(({ location: { begin: b } }) => b.beginRoute === 'I-80'
+    && milesFromSummit(parseFloat(b.beginLatitude), parseFloat(b.beginLongitude)) <= 65).map(({ location: { begin: b, end: e = {}, travelFlowDirection }, closure: c }) => {
+    const t = c.closureTimestamp ?? {};
+    const from = b.beginLocationName || b.beginFreeFormDescription, to = e.endLocationName || e.endFreeFormDescription;
+    // "Route 80" as an end just means the highway side of a ramp.
+    const ends = [...new Set([from, to])].filter((p) => p && p !== 'Route 80');
+    return {
+      where: ends.join(' to ') || 'I-80', near: b.beginNearbyPlace || '', direction: travelFlowDirection, facility: c.facility,
+      full: c.typeOfClosure === 'Full', lanes: String(c.lanesClosed ?? ''), total: String(c.totalExistingLanes ?? ''), work: c.typeOfWork || '',
+      active: yes(c.code1097?.isCode1097), over: yes(c.code1098?.isCode1098) || yes(c.code1022?.isCode1022), // 1098 finished, 1022 cancelled
+      start: epoch(t.closureStartEpoch), end: yes(t.isClosureEndIndefinite) ? null : epoch(t.closureEndEpoch),
+    };
+  }).filter((c) => !c.over && (c.active || ((c.end ?? Infinity) > asOf && c.start <= asOf + 7 * 24 * 60 * MIN)))
+    .map(({ over, ...c }) => c);
+  return { asOf, closures };
+}
+
+/** Under way and planned, westbound first. Repeats of the same work are one entry with several times. */
+export function sortClosures(saved, now) {
+  const time = saved?.asOf ?? null;
+  if (!Array.isArray(saved?.closures) || !isFresh(time, MAX_AGE.closures, now)) return { ok: false, time, active: [], planned: [] };
+  const by = new Map();
+  for (const { start, end, ...c } of saved.closures) {
+    const key = JSON.stringify(c);
+    if (!by.has(key)) by.set(key, { ...c, times: [] });
+    by.get(key).times.push({ start, end });
+  }
+  const rank = (c) => (c.direction === 'West' ? 0 : 1);
+  const all = [...by.values()];
+  for (const c of all) c.times.sort((a, b) => a.start - b.start);
+  all.sort((a, b) => rank(a) - rank(b) || a.times[0].start - b.times[0].start);
+  return { ok: true, time, active: all.filter((c) => c.active), planned: all.filter((c) => !c.active) };
 }
 
 // ---------- weather alerts ----------

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {
   D3, DIRECTIONS, LABEL, MAX_AGE, SUMMIT, groupPoints, isFresh, judgeDirection, judgeRow,
-  parseAlerts, parseCams, parseChain,
+  parseAlerts, parseCams, parseChain, parseSigns, signsAlong, sortClosures,
 } from './status.js';
 
 const TOWNS = { Summit: '39.32,-120.33', Truckee: '39.328,-120.183', Colfax: '39.1,-120.953', Sparks: '39.535,-119.753' };
 const REFRESH = 2 * 60_000;
 const MIN_GAP = 60_000; // coming back to the tab sooner than this doesn't fetch again
 
-const state = { rows: [], report: null, cams: null, towns: {} };
+const state = { rows: [], signs: [], closures: null, report: null, cams: null, towns: {} };
 const $ = (id) => document.getElementById(id);
 
 /** Builds elements with text only, so feed text can never become markup. */
@@ -38,18 +38,22 @@ function age(ms, now = Date.now()) {
 }
 const stamp = (ms) => (Number.isFinite(ms) ? `${clock(ms)} Pacific, ${age(ms)}` : 'time unknown');
 
-async function getJson(url) {
+async function get(url) {
   // no-cache still asks the server every time, but an unchanged feed isn't sent again.
   const res = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(25_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  return res;
 }
+const getJson = async (url) => (await get(url)).json();
+const getText = async (url) => (await get(url)).text();
 
 // ---------- status bar ----------
 
 function drawStatus(now) {
   const open = new Set([...document.querySelectorAll('#status details[open]')].map((d) => d.id));
   const answers = DIRECTIONS.map((dir) => judgeDirection(state, dir, now));
+  patch($('light'), answers.map((a) => el('p', { className: `light ${a.light.color}` },
+    el('span', { textContent: `${a.direction}bound` }), el('strong', { textContent: a.light.text }))));
   // Both answers first, so they fit on a phone screen together. The wording follows.
   const bar = answers.map((a) => el('div', { className: `answer ${a.state}` },
     el('h2', { textContent: `${a.direction}bound` }), el('strong', { textContent: LABEL[a.state] })));
@@ -79,6 +83,51 @@ function drawStatus(now) {
   patch($('status'), [...bar, ...details]);
 }
 
+// ---------- message signs ----------
+
+const setAt = (ms) => el('span', { className: 'time', textContent: Number.isFinite(ms) ? `Set ${clock(ms)} Pacific` : 'Set time unknown' });
+const oldest = (list) => (list.length && list.every((x) => Number.isFinite(x.time)) ? Math.min(...list.map((x) => x.time)) : null);
+
+function drawSigns(now) {
+  if (!state.signs.length || !isFresh(oldest(state.signs), MAX_AGE.signs, now)) {
+    patch($('signs'), [el('p', { className: 'lead', textContent: 'Message signs unknown. The feed is missing or out of date.' })]);
+    return;
+  }
+  patch($('signs'), DIRECTIONS.map((dir) => {
+    const mine = signsAlong(state.signs, dir);
+    const names = (list) => list.map((s) => s.name).join('; ');
+    const blank = mine.filter((s) => s.inService && !s.pages.length), off = mine.filter((s) => !s.inService);
+    return el('div', {}, el('h3', { textContent: `${dir}bound` }),
+      ...mine.filter((s) => s.inService && s.pages.length).map((s) => el('div', { className: 'message' },
+        el('b', { textContent: s.name }), ...s.pages.map((t) => el('p', { className: 'board', textContent: t })), setAt(s.changed))),
+      blank.length ? el('p', { className: 'time', textContent: `Blank: ${names(blank)}` }) : null,
+      off.length ? el('p', { className: 'time', textContent: `Out of service: ${names(off)}` }) : null);
+  }));
+}
+
+// ---------- lane closures ----------
+
+function closureItem(c, now) {
+  const what = c.full ? `${c.facility} closed` : `${c.facility}, closed: ${c.lanes.replace(/^(?=\d)/, 'lane ').replace('RShoulder', 'right shoulder').replace('LShoulder', 'left shoulder') || 'lanes not given'}${c.total ? ` (of ${c.total} lanes)` : ''}`;
+  const span = ({ start, end }) => (c.active ? (end ? `Until ${clock(end)} Pacific` : 'No end time given')
+    : `${clock(start)} to ${end ? `${clock(end)} Pacific` : 'no end time given'}${start < now ? ' (not reported started)' : ''}`);
+  return el('div', { className: 'closure' },
+    el('b', { textContent: `${c.direction}bound, ${c.where}${c.near && !c.where.includes(c.near) ? ` (${c.near})` : ''}` }),
+    el('p', { textContent: `${what}. ${c.work}` }),
+    ...c.times.map((t) => el('p', { className: 'time', textContent: span(t) })));
+}
+function drawClosures(now) {
+  const r = sortClosures(state.closures, now);
+  if (!r.ok) {
+    patch($('closures'), [el('p', { className: 'lead', textContent: 'Lane closures unknown. The list is missing or out of date.' })]);
+    return;
+  }
+  const open = Boolean(document.querySelector('#planned[open]'));
+  const out = r.active.length ? r.active.map((c) => closureItem(c, now)) : [el('p', { textContent: 'No lane or ramp closures reported under way.' })];
+  if (r.planned.length) out.push(el('details', { id: 'planned', open }, el('summary', { textContent: `Planned in the next 7 days (${r.planned.length})` }), ...r.planned.map((c) => closureItem(c, now))));
+  patch($('closures'), out);
+}
+
 // ---------- alerts ----------
 
 function drawAlerts(now) {
@@ -105,7 +154,7 @@ function drawAlerts(now) {
 
 // ---------- map ----------
 
-let map, chainLayer, camLayer;
+let map, camLayer, signPins, chainPins;
 function makeMap() {
   if (!window.L) { $('map').textContent = 'The map didn’t load.'; return; }
   map = L.map('map', { scrollWheelZoom: false, zoomControl: false }).setView([SUMMIT.lat, SUMMIT.lon], 9);
@@ -114,42 +163,68 @@ function makeMap() {
     maxZoom: 17, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   camLayer = L.layerGroup().addTo(map);
-  chainLayer = L.layerGroup().addTo(map);
+  signPins = pinLayer(signMarker, fillSign);
+  chainPins = pinLayer(chainMarker, fillChain);
 }
 const pin = (cls, size) => L.divIcon({ className: `pin ${cls}`, iconSize: [size, size] });
 
-const PIN_ORDER = ['note', 'open', 'chains', 'max', 'unknown', 'held', 'closed'];
-let mapKey = '';
-let latest = new Map(); // newest point by id, so a bubble never shows an older reading than its pin
-const bubbles = new Map(); // point id -> { marker, box }
-function fillBubble(id) {
-  const p = latest.get(id), { box } = bubbles.get(id);
-  patch(box, [
-    el('b', { textContent: `${p.name}, ${p.direction}bound` }),
-    ...p.signs.map((s) => el('p', {}, el('b', { textContent: judgeRow(s, Date.now()) === 'unknown' ? `Unknown (last read ${s.code || 'nothing'}). ` : `${s.code}. ` }), s.text,
-      el('br'), el('span', { className: 'time', textContent: Number.isFinite(s.changed) ? `Set ${clock(s.changed)} Pacific` : 'Set time unknown' }))),
-    el('p', { className: 'time', textContent: `Feed: ${stamp(p.time)}` }),
-  ]);
-  return box;
+/**
+ * A set of pins that stays put while nothing about the pins changes. Bubbles are filled
+ * from the newest reading, so one never shows an older reading than its pin.
+ */
+function pinLayer(makeMarker, fill) {
+  const layer = L.layerGroup().addTo(map), bubbles = new Map();
+  let latest = new Map(), shown = '';
+  const show = (id) => { const { box } = bubbles.get(id); patch(box, fill(latest.get(id))); return box; };
+  return (points, key) => {
+    latest = new Map(points.map((p) => [p.id, p]));
+    if (key === shown) {
+      for (const [id, { marker }] of bubbles) if (marker.isPopupOpen()) show(id);
+      return;
+    }
+    shown = key;
+    layer.clearLayers();
+    bubbles.clear();
+    for (const p of points) {
+      const marker = makeMarker(p);
+      bubbles.set(p.id, { marker, box: el('div') });
+      marker.bindPopup(() => show(p.id)).addTo(layer);
+    }
+  };
 }
-function drawChain(now) {
+
+const PIN_ORDER = ['note', 'open', 'chains', 'max', 'unknown', 'held', 'closed'];
+function chainMarker(p) {
+  const title = `${p.name}, ${p.direction}bound`;
+  return L.marker([p.lat, p.lon], { icon: pin(p.level, 22), title, alt: `Chain control: ${title}`, zIndexOffset: 1000 * (2 + PIN_ORDER.indexOf(p.level)) });
+}
+const fillChain = (p) => [
+  el('b', { textContent: `${p.name}, ${p.direction}bound` }),
+  ...p.signs.map((s) => el('p', {}, el('b', { textContent: judgeRow(s, Date.now()) === 'unknown' ? `Unknown (last read ${s.code || 'nothing'}). ` : `${s.code}. ` }), s.text,
+    el('br'), setAt(s.changed))),
+  el('p', { className: 'time', textContent: `Feed: ${stamp(p.time)}` }),
+];
+
+function signMarker(s) {
+  const title = `Message sign: ${s.name}, ${s.direction}bound`;
+  return L.marker([s.lat, s.lon], { icon: pin(s.inService && s.pages.length ? 'sign' : 'sign blank', 18), title, alt: title, zIndexOffset: 1000 });
+}
+function fillSign(s) {
+  const fresh = isFresh(s.time, MAX_AGE.signs, Date.now());
+  const says = !fresh ? ['Unknown. The sign feed is out of date.'] : !s.inService ? ['Out of service.'] : s.pages.length ? s.pages : ['Blank.'];
+  return [
+    el('b', { textContent: `${s.name}, ${s.direction}bound` }),
+    ...says.map((t) => el('p', { className: fresh && s.inService && s.pages.length ? 'board' : '', textContent: t })),
+    el('p', {}, setAt(s.changed)),
+    el('p', { className: 'time', textContent: `Feed: ${stamp(s.time)}` }),
+  ];
+}
+
+function drawPins(now) {
   if (!map) return;
   const points = groupPoints(state.rows, now);
-  latest = new Map(points.map((p) => [p.id, p]));
-  const key = JSON.stringify(points.map((p) => [p.id, p.name, p.level, p.signs.map((s) => [s.code, s.changed])]));
-  if (key === mapKey) { // same pins: keep them, and bring an open bubble up to date
-    for (const [id, { marker }] of bubbles) if (marker.isPopupOpen()) fillBubble(id);
-    return;
-  }
-  mapKey = key;
-  chainLayer.clearLayers();
-  bubbles.clear();
-  for (const p of points) {
-    const title = `${p.name}, ${p.direction}bound`;
-    const marker = L.marker([p.lat, p.lon], { icon: pin(p.level, 22), title, alt: `Chain control: ${title}`, zIndexOffset: 1000 * (1 + PIN_ORDER.indexOf(p.level)) });
-    bubbles.set(p.id, { marker, box: el('div') });
-    marker.bindPopup(() => fillBubble(p.id)).addTo(chainLayer);
-  }
+  chainPins(points, JSON.stringify(points.map((p) => [p.id, p.name, p.level])));
+  signPins(state.signs, JSON.stringify(state.signs.map((s) => [s.id, s.name, s.inService && s.pages.length > 0])));
 }
 
 // ---------- cameras ----------
@@ -212,6 +287,8 @@ function drawAges(now) {
   const feeds = [
     ['Chain control', chain.length && chain.every(Number.isFinite) ? Math.min(...chain) : null, MAX_AGE.chain],
     ['Road report', state.report?.asOf, MAX_AGE.report],
+    ['Message signs', oldest(state.signs), MAX_AGE.signs],
+    ['Lane closures', state.closures?.asOf, MAX_AGE.closures],
     ...Object.keys(TOWNS).map((t) => [`Weather alerts, ${t}`, Date.parse(state.towns[t]?.updated ?? ''), MAX_AGE.alerts]),
   ];
   patch($('ages'), [...feeds.map(([name, t, max]) => el('li', {
@@ -222,7 +299,7 @@ function drawAges(now) {
 // Runs often, with or without a signal, so an answer goes unknown on time.
 function draw() {
   const now = Date.now();
-  drawStatus(now); drawAlerts(now); drawChain(now); drawAges(now);
+  drawStatus(now); drawSigns(now); drawClosures(now); drawAlerts(now); drawPins(now); drawAges(now);
   document.querySelectorAll('.shot').forEach((b) => b.age?.());
 }
 
@@ -236,7 +313,9 @@ async function refresh() {
   const load = (p, use) => p.then(use).then(draw).catch((e) => { failed = true; console.warn(e); });
   await Promise.all([
     load(getJson(`${D3}/cc/ccStatusD03.json`), (j) => { state.rows = parseChain(j); }),
+    load(getText(`${D3}/cms/cmsStatusD03.csv`), (t) => { state.signs = parseSigns(t); }),
     load(getJson(`data/road-report.json?t=${Math.floor(Date.now() / 60_000)}`), (j) => { state.report = j; }),
+    load(getJson(`data/closures.json?t=${Math.floor(Date.now() / 60_000)}`), (j) => { state.closures = j; }),
     ...Object.entries(TOWNS).map(([t, p]) => load(getJson(`https://api.weather.gov/alerts/active?point=${p}`), (j) => { state.towns[t] = j; })),
     state.cams ? null : loadCams().then((cams) => { state.cams = cams; drawCams(); })
       .catch(() => { failed = true; $('cameras').replaceChildren(el('p', { textContent: 'Camera list not available. Trying again shortly.' })); }),
