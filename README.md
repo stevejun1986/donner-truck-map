@@ -46,21 +46,17 @@ The limits are in `js/status.js`. The page rechecks ages every 30 seconds and fe
 
 ## Run it
 
-Needs Node 22 or later, and Python 3 for the local server. There is nothing to install.
+Needs Node 22 or later, on Windows, Mac or Linux. There is nothing else to install.
 
 ```bash
 npm test
 ```
 
 ```bash
-npm run snapshot
-```
-
-```bash
 npm run serve
 ```
 
-Then open http://localhost:8080. The snapshot goes stale after 30 minutes; run it again for a current road report and closures.
+Then open http://localhost:8080. It refreshes the road report, closures and camera list every 10 minutes for as long as it runs.
 
 ## Publishing
 

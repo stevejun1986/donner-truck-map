@@ -70,6 +70,22 @@ test('doubles wording mixed with anything else is not waved through', () => {
   assert.equal(state(rows(), report(DOUBLES, 'Is closed from Colfax (Placer Co) to the Nevada State line')), 'closed');
 });
 
+test('the real report of Jan 1, 2027: closed to semis, doubles held', () => {
+  const rep = parseReport(read('road-report-2027-01-01.html'));
+  const now = rep.asOf + MIN;
+  const held = rep.paragraphs.find((p) => /double trailers/.test(p));
+  const semis = rep.paragraphs.find((p) => /closed westbound/.test(p));
+  assert.equal(judgeParagraph(held), 'note', held);
+  assert.equal(judgeParagraph(semis), 'held', semis);
+  for (const d of ['East', 'West']) assert.equal(state(rows('MAX', now), rep, d, now), 'held');
+  const doublesOnly = { ...rep, paragraphs: [held, CLEAR] };
+  assert.equal(state(rows('MAX', now), doublesOnly, 'West', now), 'max');
+  // The same words about anything more than doubles still count.
+  assert.equal(judgeParagraph(held.replace(' towing double trailers', '')), 'unknown');
+  assert.equal(judgeParagraph(`${held} - All trucks are being held`), 'unknown');
+  assert.equal(judgeParagraph('Is closed westbound to all traffic at Truckee (Nevada Co)'), 'closed');
+});
+
 test('report wording', () => {
   const cases = {
     held: ['Is closed to all tractor-semitrailer combinations from Applegate (Placer Co) to the Nevada State Line',

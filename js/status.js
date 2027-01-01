@@ -172,7 +172,10 @@ export function directionsOf(text) {
 
 // Single drive axle tractors pulling doubles. Has to match tightly: anything looser
 // falls through and is judged as a closure or as unknown.
-const DOUBLES_ONLY = /(?:is |are )?(?:closed|prohibited) (?:to|for) (?:all )?single[- ](?:drive[- ]axle|axle[- ]drive)(?: (?:tractors?|trucks?|tractor[- ]trailers?))? (?:pulling|towing|with) (?:a )?(?:set of )?(?:doubles?(?: trailers?)?|(?:two|2) trailers)\b/g;
+const DOUBLES_RIG = '(?:all )?single[- ](?:drive[- ]axle|axle[- ]drive)(?: (?:tractors?|trucks?|tractor[- ](?:semi[- ]?)?trailers?)(?: combinations?)?)? (?:pulling|towing|with) (?:a )?(?:set of )?(?:doubles?(?: trailers?)?|(?:two|2) trailers)\\b';
+const DOUBLES_ONLY = new RegExp(
+  `(?:is |are )?(?:closed|prohibited) (?:(?:east|west)bound )?(?:to|for) ${DOUBLES_RIG}`
+  + `|(?:(?:east|west)bound )?${DOUBLES_RIG} are (?:currently )?being (?:held|stopped|turned (?:around|back))`, 'g');
 const PLACES = /placer|nevada|sierra co|washoe|applegate|colfax|gold run|alta|baxter|nyack|yuba gap|cisco|kingvale|soda springs|donner|truckee|boca|floriston|mogul|reno/;
 const TRUCKS = '(?:trucks?|big rigs?|tractor|semi|commercial vehicles?|high[- ]profile|vehicles? (?:over|towing|pulling)|vehicles? with trailers)';
 
@@ -185,7 +188,7 @@ export function judgeParagraph(raw) {
   if (without !== t) {
     t = without;
     // Something else is restricted in the same breath: don't guess.
-    if (/closed|prohibit|trucks?|tractor|semi|trailers?|vehicles?|\band\b|\bor\b|\bexcept/.test(t)) return 'unknown';
+    if (/closed|prohibit|held|holding|stopped|turned|chains?|trucks?|tractor|semi|trailers?|vehicles?|\band\b|\bor\b|\bexcept/.test(t)) return 'unknown';
     return 'note';
   }
 
@@ -194,7 +197,7 @@ export function judgeParagraph(raw) {
 
   // Trucks turned back or held while others may pass.
   if (/single[- ](?:drive|axle)/.test(t)) return 'unknown';
-  if (new RegExp(`(?:closed|prohibited) (?:to|for) (?:all |any )?${TRUCKS}`).test(t)
+  if (new RegExp(`(?:closed|prohibited) (?:(?:east|west)bound )?(?:to|for) (?:all |any )?${TRUCKS}`).test(t)
     || new RegExp(`${TRUCKS}[^.]{0,40} (?:are|is) (?:currently )?(?:not (?:allowed|permitted|advised)|prohibited|closed|being (?:held|stopped|turned))`).test(t)
     || /\btraffic is (?:currently )?being (?:held|stopped)/.test(t)
     || /\b(?:holding|turning)(?: around)? (?:all )?(?:trucks|traffic)/.test(t)) return 'held';
