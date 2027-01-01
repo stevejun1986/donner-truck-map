@@ -16,6 +16,7 @@ header::after { content: ""; display: block; clear: both; }
 @media (min-width: 42rem) { #status { align-items: start; } #status .detail { grid-column: auto; } }
 .answer { padding: .6rem .8rem .8rem; border-radius: .6rem; align-self: stretch; color: #fff; background: var(--unknown); }
 .answer h2 { margin: 0; font-size: 1.15rem; } .answer strong { display: block; font-size: clamp(1.7rem, 8.5vw, 2.8rem); line-height: 1.1; overflow-wrap: normal; }
+.answer span { font-size: 1rem; font-weight: 600; }
 .answer.open { background: var(--open); } .answer.max, .answer.chains { background: var(--max); color: #14181c; } .answer.held, .answer.closed { background: var(--bad); }
 .detail { padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); } .detail h3 { margin: 0 0 .5rem; font-size: 1.15rem; } .detail p { margin: 0 0 .6rem; } .detail p:last-child { margin: 0; }
 .time { font-size: 1rem; } .lead { font-weight: 600; }

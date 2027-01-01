@@ -221,3 +221,16 @@ test('the newest copy wins, and a copy with no time never does', () => {
   assert.equal(newest([recent, old, undefined, null, { asOf: null }]), recent);
   assert.equal(newest([{ asOf: null, paragraphs: [] }, undefined]), null);
 });
+
+test('says so when one source stops this truck and the other does not', () => {
+  const rep = parseReport(read('road-report-2027-01-01.html'));
+  const now = rep.asOf + MIN;
+  const ask = (r, p, at = NOW) => judgeDirection({ rows: r, report: p }, 'East', at);
+  const real = ask(rows('MAX', now), rep, now);
+  assert.equal(real.state, 'held');
+  assert.equal(real.conflict, true, 'Jan 1, 2027: report closed to semis, signs at max chains');
+  assert.equal(ask(rows('RC'), report(CLEAR)).conflict, true);
+  assert.equal(ask(rows('MAX'), report(CLEAR)).conflict, false);
+  assert.equal(ask(rows('TTA'), report('Is closed from Colfax (Placer Co) to the Nevada State line')).conflict, false);
+  assert.equal(ask(rows('MAX', NOW - 60 * MIN), report('Is closed from Colfax (Placer Co) to the Nevada State line')).conflict, false, 'an old source is not a disagreement');
+});

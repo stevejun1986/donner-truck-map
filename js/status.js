@@ -247,7 +247,10 @@ export function judgeDirection({ rows, report }, direction, now) {
   let why = null;
   if (level === 'unknown') why = [text.why, chain.why].filter(Boolean).join('. ');
   if (level === 'chains') why = 'Chains are required, but Caltrans doesn’t say max for trucks';
-  return { direction, state: level, why, chain, report: text };
+  // One says this truck can't go, the other says it can. The stricter still wins, but the page has to say so.
+  const stops = (s) => RANK[s.level] >= RANK.held, goes = (s) => ['open', 'chains', 'max'].includes(s.level);
+  const conflict = (stops(chain) && goes(text)) || (stops(text) && goes(chain));
+  return { direction, state: level, why, conflict, chain, report: text };
 }
 
 // ---------- cameras ----------

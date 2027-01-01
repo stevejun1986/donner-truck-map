@@ -6,7 +6,7 @@ import {
 } from './status.js';
 
 const TOWNS = { Summit: '39.32,-120.33', Truckee: '39.328,-120.183', Colfax: '39.1,-120.953', Sparks: '39.535,-119.753' };
-const REFRESH = 2 * 60_000;
+const REFRESH = 4 * 60_000;
 const CLOSURES_EVERY = 10 * 60_000; // a long list that changes slowly
 const MIN_GAP = 60_000; // coming back to the tab sooner than this doesn't fetch again
 
@@ -56,10 +56,14 @@ function drawStatus(now) {
   const answers = DIRECTIONS.map((dir) => judgeDirection(state, dir, now));
   // Both answers first, so they fit on a phone screen together. The wording follows.
   const bar = answers.map((a) => el('div', { className: `answer ${a.state}` },
-    el('h2', { textContent: `${a.direction}bound` }), el('strong', { textContent: LABEL[a.state] })));
+    el('h2', { textContent: `${a.direction}bound` }), el('strong', { textContent: LABEL[a.state] }),
+    a.conflict ? el('span', { textContent: 'Sources disagree' }) : null));
   const details = answers.map((a) => {
     const dir = a.direction;
     const detail = el('article', { className: 'detail' }, el('h3', { textContent: `${dir}bound: ${LABEL[a.state]}` }));
+    if (a.conflict) {
+      detail.append(el('p', { className: 'lead', textContent: `Caltrans’ sources disagree. Road report: ${LABEL[a.report.level]}. Chain control signs: ${LABEL[a.chain.level]}. The box shows the stricter one. Call 800-427-7623 to confirm.` }));
+    }
     if (a.why) detail.append(el('p', { className: 'lead', textContent: `${a.why}.` }));
 
     const lead = a.report.lines.filter((l) => l.level === a.report.level && !['note', 'open'].includes(l.level));

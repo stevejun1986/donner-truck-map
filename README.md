@@ -21,7 +21,7 @@ The boxes at the top, one for each direction:
 
 ## How it decides
 
-- It reads two Caltrans sources: the chain control signs and the I-80 road report. The worse answer wins.
+- It reads two Caltrans sources: the chain control signs and the I-80 road report. The worse answer wins. If one stops this truck and the other doesn't, the box also says the sources disagree.
 - **Old or missing data is unknown, never clear.** No chains, Chains required and Max chains need both sources to be fresh. One fresh source is enough for Closed or Trucks held.
 - A closure to single drive axle tractors pulling doubles is not a closure for this truck. Wording it can't sort is shown and marked unknown.
 - Chains required with no truck level given shows as Chains required, with a note that Caltrans doesn't say max.
@@ -42,7 +42,7 @@ Except for the camera list, each is judged by the feed's own timestamp, not by w
 | Camera stills | 15 minutes, then greyed and marked old | Browser, direct, when tapped |
 | Camera list (names, places, in service or not) | 24 hours, by when it was saved | Scheduled job, or the browser directly if that copy is missing or old |
 
-The limits are in `js/status.js`. The page rechecks ages every 30 seconds and fetches again every 2 minutes. A feed that hasn't changed isn't downloaded again.
+The limits are in `js/status.js`. The page rechecks ages every 30 seconds and fetches again every 4 minutes. A feed that hasn't changed isn't downloaded again.
 
 ## Run it
 
