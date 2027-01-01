@@ -49,10 +49,13 @@ async function get(url) {
 const getJson = async (url) => (await get(url)).json();
 const getText = async (url) => (await get(url)).text();
 
+/** What a jump button says under its name. Unknown is said in words, never as 0. */
+const count = (id, text) => { const n = $(`n-${id}`); if (n.textContent !== String(text)) n.textContent = text; };
+
 // ---------- status bar ----------
 
 function drawStatus(now) {
-  const open = new Set([...document.querySelectorAll('#status details[open]')].map((d) => d.id));
+  const open = new Set([...document.querySelectorAll('#details details[open]')].map((d) => d.id));
   const answers = DIRECTIONS.map((dir) => judgeDirection(state, dir, now));
   // Both answers first, so they fit on a phone screen together. The wording follows.
   const bar = answers.map((a) => el('div', { className: `answer ${a.state}` },
@@ -89,7 +92,8 @@ function drawStatus(now) {
   // Color never stands alone: every box says its answer in words, and this says what the colors mean.
   const key = el('p', { className: 'key' }, ...[['open', 'No chains'], ['max', 'Chains, up to max'], ['closed', 'Closed or trucks held'], ['unknown', 'Unknown']]
     .flatMap(([c, text]) => [el('span', { className: `dot ${c}` }), `${text} `]));
-  patch($('status'), [...bar, key, ...details]);
+  patch($('status'), bar);
+  patch($('details'), [key, ...details]);
 }
 
 // ---------- message signs ----------
@@ -99,9 +103,12 @@ const oldest = (list) => (list.length && list.every((x) => Number.isFinite(x.tim
 
 function drawSigns(now) {
   if (!state.signs.length || !isFresh(oldest(state.signs), MAX_AGE.signs, now)) {
+    count('signs', 'unknown');
     patch($('signs'), [el('p', { className: 'lead', textContent: 'Message signs unknown. The feed is missing or out of date.' })]);
     return;
   }
+  const lit = DIRECTIONS.flatMap((dir) => signsAlong(state.signs, dir)).filter((s) => s.inService && s.pages.length);
+  count('signs', `${lit.length} on`);
   patch($('signs'), DIRECTIONS.map((dir) => {
     const mine = signsAlong(state.signs, dir);
     const names = (list) => list.map((s) => s.name).join('; ');
@@ -128,9 +135,11 @@ function closureItem(c, now) {
 function drawClosures(now) {
   const r = sortClosures(state.closures, now);
   if (!r.ok) {
+    count('closures', 'unknown');
     patch($('closures'), [el('p', { className: 'lead', textContent: 'Lane closures unknown. The list is missing or out of date.' })]);
     return;
   }
+  count('closures', `${r.active.length} now${r.planned.length ? `, ${r.planned.length}\u00a0planned` : ''}`);
   const open = Boolean(document.querySelector('#planned[open]'));
   const out = r.active.length ? r.active.map((c) => closureItem(c, now)) : [el('p', { textContent: 'No lane or ramp closures reported under way.' })];
   if (r.planned.length) out.push(el('details', { id: 'planned', open }, el('summary', { textContent: `Planned in the next 7 days (${r.planned.length})` }), ...r.planned.map((c) => closureItem(c, now))));
@@ -153,6 +162,7 @@ function drawAlerts(now) {
       seen.towns.add(town);
     }
   }
+  count('alerts', !missing.length ? found.size : found.size ? `${found.size}, some unknown` : 'unknown');
   const out = [...found.values()].map((a) => el('div', { className: 'alert' },
     el('p', { className: 'lead', textContent: `${a.event}: ${[...a.towns].join(', ')}` }),
     el('p', { textContent: `${a.starts > now ? `Starts ${clock(a.starts)}. ` : ''}${Number.isFinite(a.ends) ? `Until ${clock(a.ends)} Pacific.` : 'No end time given.'}` })));
@@ -308,6 +318,7 @@ function drawAges(now) {
 // Runs often, with or without a signal, so an answer goes unknown on time.
 function draw() {
   const now = Date.now();
+  count('cameras', state.cams ? state.cams.length : 'unknown');
   drawStatus(now); drawSigns(now); drawClosures(now); drawAlerts(now); drawPins(now); drawAges(now);
   document.querySelectorAll('.shot').forEach((b) => b.age?.());
 }
@@ -338,7 +349,7 @@ async function refresh() {
     isFresh(state.closures?.asOf, CLOSURES_EVERY, Date.now()) ? null
       : load(loadSaved('closures', '/closures', (t) => parseClosures(JSON.parse(t)), state.closures), (j) => { state.closures = j; }),
     ...Object.entries(TOWNS).map(([t, p]) => load(getJson(`https://api.weather.gov/alerts/active?point=${p}`), (j) => { state.towns[t] = j; })),
-    state.cams ? null : loadCams().then((cams) => { state.cams = cams; drawCams(); })
+    state.cams ? null : loadCams().then((cams) => { state.cams = cams; drawCams(); draw(); })
       .catch(() => { failed = true; $('cameras').replaceChildren(el('p', { textContent: 'Camera list not available. Trying again shortly.' })); }),
   ]);
   if (!failed) lastGood = started;

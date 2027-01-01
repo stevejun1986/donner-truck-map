@@ -21,20 +21,29 @@
 </header>
 <main>
   <noscript><p class="warn">Status unknown. This page needs JavaScript. Call Caltrans: 800-427-7623.</p></noscript>
-  <section aria-labelledby="chain-h"><h2 id="chain-h">Chain control</h2><div id="status"></div></section>
+  <section aria-labelledby="chain-h"><h2 id="chain-h">Chain control</h2><div id="status"></div>
+    <nav id="jump" aria-label="On this page">
+      <a href="#see-map">Map</a>
+      <a href="#see-signs">Signs <span id="n-signs"></span></a>
+      <a href="#see-closures">Closures <span id="n-closures"></span></a>
+      <a href="#see-alerts">Weather <span id="n-alerts"></span></a>
+      <a href="#see-cameras">Cameras <span id="n-cameras"></span></a>
+      <a href="#see-ages">Data age</a>
+    </nav>
+    <div id="details"></div></section>
   <p class="warn"><strong>Not official.</strong> Posted signs and officers win. Nevada road closures aren’t covered yet.</p>
   <nav aria-label="Official sources">
     <a href="https://quickmap.dot.ca.gov/">Caltrans QuickMap</a>
     <a href="tel:+18004277623">Call Caltrans 800-427-7623</a>
     <a href="https://www.nvroads.com/">Nevada 511</a>
   </nav>
-  <section><h2>Map</h2><div id="map"></div>
+  <section id="see-map"><h2>Map</h2><div id="map"></div>
     <p class="key"><span class="dot open"></span>No chains <span class="dot max"></span>Chains <span class="dot closed"></span>Held or closed <span class="dot unknown"></span>Unknown <span class="dot sign"></span>Message sign <span class="dot cam"></span>Camera</p></section>
-  <section><h2>Caltrans message signs</h2><div id="signs"><p>Loading…</p></div></section>
-  <section><h2>Lane and ramp closures</h2><div id="closures"><p>Loading…</p></div></section>
-  <section><h2>Weather alerts</h2><div id="alerts"><p>Loading…</p></div></section>
-  <section><h2>Cameras</h2><p class="time">Listed east to west, the way westbound loads meet them.</p><div id="cameras"><p>Loading…</p></div></section>
-  <section><h2>How old is this?</h2><ul id="ages"></ul></section>
+  <section id="see-signs"><h2>Caltrans message signs</h2><div id="signs"><p>Loading…</p></div></section>
+  <section id="see-closures"><h2>Lane and ramp closures</h2><div id="closures"><p>Loading…</p></div></section>
+  <section id="see-alerts"><h2>Weather alerts</h2><div id="alerts"><p>Loading…</p></div></section>
+  <section id="see-cameras"><h2>Cameras</h2><p class="time">Listed east to west, the way westbound loads meet them.</p><div id="cameras"><p>Loading…</p></div></section>
+  <section id="see-ages"><h2>How old is this?</h2><ul id="ages"></ul></section>
 </main>
 <footer>
   <p>Road data and cameras: <a href="https://cwwp2.dot.ca.gov/">Caltrans CWWP2</a> and <a href="https://roads.dot.ca.gov/">Caltrans road report</a>. Alerts: <a href="https://www.weather.gov/">National Weather Service</a>. Map: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, drawn with <a href="https://leafletjs.com/">Leaflet</a>.</p>
