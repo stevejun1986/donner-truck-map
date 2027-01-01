@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { WORKER } from './config.js';
 import {
-  D3, DIRECTIONS, LABEL, MAX_AGE, SUMMIT, groupPoints, isFresh, judgeDirection, judgeRow,
-  parseAlerts, parseCams, parseChain, parseSigns, signsAlong, sortClosures,
+  D3, DIRECTIONS, LABEL, MAX_AGE, SUMMIT, groupPoints, isFresh, judgeDirection, judgeRow, newest,
+  parseAlerts, parseCams, parseChain, parseClosures, parseReport, parseSigns, signsAlong, sortClosures,
 } from './status.js';
 
 const TOWNS = { Summit: '39.32,-120.33', Truckee: '39.328,-120.183', Colfax: '39.1,-120.953', Sparks: '39.535,-119.753' };
 const REFRESH = 2 * 60_000;
+const CLOSURES_EVERY = 10 * 60_000; // a long list that changes slowly
 const MIN_GAP = 60_000; // coming back to the tab sooner than this doesn't fetch again
 
 const state = { rows: [], signs: [], closures: null, report: null, cams: null, towns: {} };
@@ -304,6 +306,17 @@ function draw() {
   document.querySelectorAll('.shot').forEach((b) => b.age?.());
 }
 
+/** Live through the Worker, and the scheduled job's saved copy as a spare. Whichever Caltrans stamped last is used. */
+async function loadSaved(file, path, parse, have) {
+  const saved = getJson(`data/${file}.json?t=${Math.floor(Date.now() / 60_000)}`);
+  const live = WORKER ? getText(WORKER + path).then(parse) : Promise.reject(new Error('no Worker set'));
+  const got = await Promise.allSettled([live, saved]);
+  if (WORKER && got[0].status === 'rejected') console.warn(path, got[0].reason);
+  const best = newest([have, ...got.map((r) => r.value)]);
+  if (!best) throw new Error(`${file}: no copy available`);
+  return best;
+}
+
 let busy = false, lastGood = -Infinity;
 async function refresh() {
   if (busy || Date.now() - lastGood < MIN_GAP) return;
@@ -315,8 +328,9 @@ async function refresh() {
   await Promise.all([
     load(getJson(`${D3}/cc/ccStatusD03.json`), (j) => { state.rows = parseChain(j); }),
     load(getText(`${D3}/cms/cmsStatusD03.csv`), (t) => { state.signs = parseSigns(t); }),
-    load(getJson(`data/road-report.json?t=${Math.floor(Date.now() / 60_000)}`), (j) => { state.report = j; }),
-    load(getJson(`data/closures.json?t=${Math.floor(Date.now() / 60_000)}`), (j) => { state.closures = j; }),
+    load(loadSaved('road-report', '/road-report', parseReport, state.report), (j) => { state.report = j; }),
+    isFresh(state.closures?.asOf, CLOSURES_EVERY, Date.now()) ? null
+      : load(loadSaved('closures', '/closures', (t) => parseClosures(JSON.parse(t)), state.closures), (j) => { state.closures = j; }),
     ...Object.entries(TOWNS).map(([t, p]) => load(getJson(`https://api.weather.gov/alerts/active?point=${p}`), (j) => { state.towns[t] = j; })),
     state.cams ? null : loadCams().then((cams) => { state.cams = cams; drawCams(); })
       .catch(() => { failed = true; $('cameras').replaceChildren(el('p', { textContent: 'Camera list not available. Trying again shortly.' })); }),

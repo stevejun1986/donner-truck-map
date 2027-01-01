@@ -35,9 +35,9 @@ Except for the camera list, each is judged by the feed's own timestamp, not by w
 | Feed | Oldest allowed | How it gets here |
 |---|---|---|
 | Chain control signs | 15 minutes | Browser, direct |
-| I-80 road report | 30 minutes | Scheduled job, because Caltrans doesn't allow browser access |
+| I-80 road report | 30 minutes | Cloudflare Worker, because Caltrans doesn't allow browser access. Scheduled job as a spare |
 | Message signs | 15 minutes | Browser, direct |
-| Lane and ramp closures | 30 minutes | Scheduled job, because the full list is about 700 KB |
+| Lane and ramp closures | 30 minutes | Cloudflare Worker, because the full list is about 700 KB uncompressed. Scheduled job as a spare |
 | Weather alerts | 15 minutes | Browser, direct |
 | Camera stills | 15 minutes, then greyed and marked old | Browser, direct, when tapped |
 | Camera list (names, places, in service or not) | 24 hours, by when it was saved | Scheduled job, or the browser directly if that copy is missing or old |
@@ -63,6 +63,18 @@ Then open http://localhost:8080. It refreshes the road report, closures and came
 A GitHub Actions job saves the road report, closures and camera list and publishes the page, on every push to `main` and on a 10-minute timer. GitHub can run the timer late. If the road report gets too old, the page goes to unknown unless the chain control signs show a closure or hold.
 
 Publishing is on while the repository variable `PAGES_ENABLED` is `true` and Pages is set to deploy from GitHub Actions. To stop it, change the variable to `false`. The last published page stays up, and its road report ages out.
+
+## The Cloudflare Worker
+
+GitHub's timer can skip hours: overnight into January 1, 2027 it ran twice. So the page asks a small Cloudflare Worker for the road report and closures, and uses the scheduled job's saved copy only if that one is newer. Ages are judged the same way for both.
+
+The Worker is `worker/worker.js`. It passes on those two Caltrans files and nothing else, keeps each for a minute or two, and has request logging turned off. To deploy it, from the `worker` folder:
+
+```bash
+npx wrangler@4 deploy
+```
+
+Then put the address it prints in `js/config.js` and in `connect-src` in `index.html`. While `js/config.js` is empty, the page uses only the saved copies.
 
 ## Credits and license
 

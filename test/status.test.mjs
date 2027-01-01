@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   LABEL, MAX_AGE, directionsOf, groupPoints, isFresh, judgeCode, judgeDirection, judgeParagraph,
-  pacificTime, parseAlerts, parseCams, parseChain, parseClosures, parseCsv, parseReport, parseSigns, signsAlong, sortClosures,
+  pacificTime, parseAlerts, parseCams, parseChain, parseClosures, parseCsv, parseReport, parseSigns, signsAlong, sortClosures, newest,
 } from '../js/status.js';
 
 const read = (f) => readFileSync(new URL(`fixtures/${f}`, import.meta.url), 'utf8');
@@ -213,4 +213,11 @@ test('alerts: old or missing is not "no alerts"', () => {
   assert.equal(parseAlerts({ updated: at(20), features: [] }, NOW).ok, false);
   assert.equal(parseAlerts({ features: [] }, NOW).ok, false);
   assert.equal(parseAlerts(undefined, NOW).ok, false);
+});
+
+test('the newest copy wins, and a copy with no time never does', () => {
+  const old = { asOf: 1 }, recent = { asOf: 2 };
+  assert.equal(newest([old, recent]), recent);
+  assert.equal(newest([recent, old, undefined, null, { asOf: null }]), recent);
+  assert.equal(newest([{ asOf: null, paragraphs: [] }, undefined]), null);
 });

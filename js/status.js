@@ -233,6 +233,10 @@ function judgeReport(report, direction, now) {
   };
 }
 
+/** Of several copies of one feed, the one Caltrans stamped last. Copies with no time don't count. */
+export const newest = (copies) => copies.filter((c) => Number.isFinite(c?.asOf))
+  .reduce((a, b) => (a && a.asOf >= b.asOf ? a : b), null);
+
 // ---------- the answer ----------
 
 /** Both sources have to be fresh and agree nothing worse is going on before this says No chains or a chain level. */
