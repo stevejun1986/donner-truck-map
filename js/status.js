@@ -165,9 +165,28 @@ export function parseReport(html) {
   return { asOf, paragraphs };
 }
 
+// I-80 places, west to east.
+const ALONG = ['sacramento', 'roseville', 'rocklin', 'loomis', 'newcastle', 'auburn', 'applegate', 'colfax', 'gold run', 'dutch flat', 'alta',
+  'baxter', 'drum', 'whitmore', 'blue canyon', 'nyack', 'emigrant gap', 'yuba gap', 'cisco', 'rainbow', 'kingvale', 'soda springs', 'norden',
+  'castle peak', 'donner summit', 'donner lake', 'truckee', 'boca', 'floriston', 'nevada state line', 'verdi', 'mogul', 'reno', 'sparks', 'fernley'];
+const placeIn = (text) => ALONG.findIndex((p) => new RegExp(`\\b${p}\\b`).test(text));
+
+/** Caltrans writes "from A to B" in the direction of travel. Returns null when that can't be told. */
+function travelOrder(text) {
+  const m = /\bfrom (.+?) to (.+?)(?= - |$)/.exec(text.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' '));
+  const a = m ? placeIn(m[1]) : -1, b = m ? placeIn(m[2]) : -1;
+  return a < 0 || b < 0 || a === b ? null : a < b ? 'East' : 'West';
+}
+
 export function directionsOf(text) {
   const west = /\bwest ?bound\b|\bwb\b/i.test(text), east = /\beast ?bound\b|\beb\b/i.test(text);
-  return west === east ? DIRECTIONS : [west ? 'West' : 'East'];
+  if (west !== east) return [west ? 'West' : 'East'];
+  if (west || /both directions/i.test(text)) return DIRECTIONS;
+  // A full closure with no direction counts both ways, whatever the order: on Dec 31, 2026
+  // "closed from Colfax to the Nevada State line" shut both. So does wording that can't be sorted.
+  if (['closed', 'unknown'].includes(judgeParagraph(text))) return DIRECTIONS;
+  const way = travelOrder(text);
+  return way ? [way] : DIRECTIONS;
 }
 
 // Single drive axle tractors pulling doubles. Has to match tightly: anything looser

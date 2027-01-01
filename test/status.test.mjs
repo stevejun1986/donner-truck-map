@@ -234,3 +234,15 @@ test('says so when one source stops this truck and the other does not', () => {
   assert.equal(ask(rows('TTA'), report('Is closed from Colfax (Placer Co) to the Nevada State line')).conflict, false);
   assert.equal(ask(rows('MAX', NOW - 60 * MIN), report('Is closed from Colfax (Placer Co) to the Nevada State line')).conflict, false, 'an old source is not a disagreement');
 });
+
+test('"from A to B" without a direction word is read in travel order', () => {
+  const rep = parseReport(read('road-report-2027-01-01.html'));
+  const find = (re) => rep.paragraphs.find((p) => re.test(p));
+  assert.deepEqual(directionsOf(find(/^Is closed to all tractor-semitrailer/)), ['East']);
+  assert.deepEqual(directionsOf(find(/^Chains are required/)), ['West']);
+  assert.deepEqual(directionsOf(find(/^Is closed westbound/)), ['West']);
+  // Full closures, unsorted wording and anything without two known places stay both ways.
+  for (const t of ['Is closed from Colfax (Placer Co) to the Nevada State line', 'Trucks are doing something new from Colfax to Truckee',
+    'Is closed to all trucks at Applegate', 'Is closed to all trucks from Applegate to somewhere',
+    'Is closed to all trucks in both directions from Applegate to Truckee']) assert.deepEqual(directionsOf(t), ['West', 'East'], t);
+});

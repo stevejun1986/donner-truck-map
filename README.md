@@ -24,6 +24,7 @@ The boxes at the top, one for each direction:
 - It reads two Caltrans sources: the chain control signs and the I-80 road report. The worse answer wins. If one stops this truck and the other doesn't, the box also says the sources disagree.
 - **Old or missing data is unknown, never clear.** No chains, Chains required and Max chains need both sources to be fresh. One fresh source is enough for Closed or Trucks held.
 - A closure to single drive axle tractors pulling doubles is not a closure for this truck. Wording it can't sort is shown and marked unknown.
+- Caltrans writes "from A to B" in the direction of travel, so "from Applegate to the Nevada State Line" counts as eastbound. A full closure with no direction given counts both ways.
 - Chains required with no truck level given shows as Chains required, with a note that Caltrans doesn't say max.
 - Message signs and lane closures are shown but don't change the answer.
 - A closure to all tractor-semitrailers shows as Trucks held, because cars may still be moving.
