@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { readdirSync, readFileSync as readPageFile } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -259,4 +260,10 @@ test('"from A to B" without a direction word is read in travel order', () => {
   for (const t of ['Is closed from Colfax (Placer Co) to the Nevada State line', 'Trucks are doing something new from Colfax to Truckee',
     'Is closed to all trucks at Applegate', 'Is closed to all trucks from Applegate to somewhere',
     'Is closed to all trucks in both directions from Applegate to Truckee']) assert.deepEqual(directionsOf(t), ['West', 'East'], t);
+});
+
+test('the new-version check covers every script', () => {
+  const app = readPageFile(new URL('../js/app.js', import.meta.url), 'utf8');
+  const files = /const FILES = \[(.*)\]/.exec(app)[1];
+  for (const f of readdirSync(new URL('../js/', import.meta.url))) assert.ok(files.includes(`'js/${f}'`), f);
 });

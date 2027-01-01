@@ -46,6 +46,8 @@ Except for the camera list, each is judged by the feed's own timestamp, not by w
 
 The limits are in `js/status.js`. The page rechecks ages every 30 seconds and fetches again every 4 minutes. A feed that hasn't changed isn't downloaded again.
 
+An open page also checks every 5 minutes for a new version of itself and reloads when there is one, unless someone touched it in the last minute.
+
 ## Run it
 
 Needs Node 22 or later, on Windows, Mac or Linux. There is nothing else to install.

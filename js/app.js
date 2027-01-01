@@ -356,9 +356,36 @@ async function refresh() {
   busy = false;
 }
 
+// ---------- new versions ----------
+
+// Everything that makes up this page. A test checks that no file in js/ is missing here.
+const FILES = [location.href.split('#')[0], 'style.css', 'js/app.js', 'js/config.js', 'js/status.js', 'js/theme.js'];
+const CHECK_EVERY = 5 * 60_000;
+const IDLE = 60_000; // never reload under someone's thumb
+const readPage = async (cache) => JSON.stringify(await Promise.all(FILES.map(async (f) => {
+  const res = await fetch(f, { cache, signal: AbortSignal.timeout(25_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+})));
+
+/** Screens stay open for days, so reload when a new version is published. With no signal, nothing happens. */
+let touched = -Infinity, checked = Date.now();
+const running = readPage('force-cache').catch(() => null); // the copies this page was just loaded from
+async function checkVersion() {
+  if (document.hidden || Date.now() - checked < CHECK_EVERY) return;
+  checked = Date.now();
+  try {
+    // no-cache also puts the new files in the browser's cache, so the reload can't pick up old ones.
+    const [was, latest] = [await running, await readPage('no-cache')];
+    if (was && was !== latest && Date.now() - touched > IDLE) location.reload();
+  } catch (e) { console.warn('version check', e); }
+}
+for (const type of ['pointerdown', 'keydown', 'scroll']) addEventListener(type, () => { touched = Date.now(); }, { passive: true, capture: true });
+
 makeMap();
 draw();
 refresh();
+setInterval(checkVersion, 30_000);
 setInterval(draw, 30_000);
 setInterval(() => { if (!document.hidden) refresh(); }, REFRESH);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); refresh(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { draw(); refresh(); checkVersion(); } });
