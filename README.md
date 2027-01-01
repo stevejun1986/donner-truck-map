@@ -17,17 +17,18 @@ The boxes at the top, one for each direction:
 - **Green:** no chains.
 - **Yellow:** chains required, up to max chains.
 - **Red:** I-80 is closed or trucks are held, at the state line or anywhere else in range.
-- **Grey:** unknown, because a source is missing, old or can't be sorted. Don't read it as clear.
+- **Grey:** unknown, because the chain control signs are missing, old or can't be read. Don't read it as clear.
 
 ## How it decides
 
-- It reads two Caltrans sources: the chain control signs and the I-80 road report. The worse answer wins. If one stops this truck and the other doesn't, the box also says the sources disagree.
-- **Old or missing data is unknown, never clear.** No chains, Chains required and Max chains need both sources to be fresh. One fresh source is enough for Closed or Trucks held.
-- A closure to single drive axle tractors pulling doubles is not a closure for this truck. Wording it can't sort is shown and marked unknown.
+- The boxes follow Caltrans' chain control signs, the same signs the map pins show. Each box shows the most restrictive sign in its direction.
+- The I-80 road report doesn't change the box. If it says trucks can't go, disagrees, or is missing, old or unclear, the box carries a short flag and the report's wording is shown below.
+- **Old or missing signs are unknown, never clear.**
+- A closure to single drive axle tractors pulling doubles is not a closure for this truck. Report wording it can't sort is shown and flagged.
 - Caltrans writes "from A to B" in the direction of travel, so "from Applegate to the Nevada State Line" counts as eastbound. A full closure with no direction given counts both ways.
 - Chains required with no truck level given shows as Chains required, with a note that Caltrans doesn't say max.
 - Message signs and lane closures are shown but don't change the answer.
-- A closure to all tractor-semitrailers shows as Trucks held, because cars may still be moving.
+- A sign turning all truck and trailer combinations around shows as Trucks held, because cars may still be moving.
 
 ## Maximum ages
 
@@ -61,7 +62,7 @@ Then open http://localhost:8080. It refreshes the road report, closures and came
 
 ## Publishing
 
-A GitHub Actions job saves the road report, closures and camera list and publishes the page, on every push to `main` and on a 10-minute timer. GitHub can run the timer late. If the road report gets too old, the page goes to unknown unless the chain control signs show a closure or hold.
+A GitHub Actions job saves the road report, closures and camera list and publishes the page, on every push to `main` and on a 10-minute timer. GitHub can run the timer late. The Worker covers the gaps. If the road report still gets too old, the boxes say "Road report unknown" and keep following the signs.
 
 Publishing is on while the repository variable `PAGES_ENABLED` is `true` and Pages is set to deploy from GitHub Actions. To stop it, change the variable to `false`. The last published page stays up, and its road report ages out.
 

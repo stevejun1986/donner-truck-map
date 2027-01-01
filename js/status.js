@@ -258,18 +258,20 @@ export const newest = (copies) => copies.filter((c) => Number.isFinite(c?.asOf))
 
 // ---------- the answer ----------
 
-/** Both sources have to be fresh and agree nothing worse is going on before this says No chains or a chain level. */
+/**
+ * The chain control signs decide, the same signs the map pins show. The road report never
+ * changes the answer, but when it differs or can't be used, `flag` says so on the box itself.
+ */
 export function judgeDirection({ rows, report }, direction, now) {
   const chain = judgeChain(rows ?? [], direction, now);
   const text = judgeReport(report, direction, now);
-  const level = worst([chain.level, text.level]);
-  let why = null;
-  if (level === 'unknown') why = [text.why, chain.why].filter(Boolean).join('. ');
-  if (level === 'chains') why = 'Chains are required, but Caltrans doesn’t say max for trucks';
-  // One says this truck can't go, the other says it can. The stricter still wins, but the page has to say so.
-  const stops = (s) => RANK[s.level] >= RANK.held, goes = (s) => ['open', 'chains', 'max'].includes(s.level);
-  const conflict = (stops(chain) && goes(text)) || (stops(text) && goes(chain));
-  return { direction, state: level, why, conflict, chain, report: text };
+  const why = chain.level === 'chains' ? 'Chains are required, but Caltrans doesn’t say max for trucks' : chain.why;
+  const stops = (s) => RANK[s.level] >= RANK.held;
+  let flag = null;
+  if (stops(text) && !stops(chain)) flag = 'Road report: no trucks';
+  else if (text.level === 'unknown') flag = 'Road report unknown';
+  else if (stops(chain) && !stops(text)) flag = 'Road report disagrees';
+  return { direction, state: chain.level, why, flag, chain, report: text };
 }
 
 // ---------- cameras ----------

@@ -18,6 +18,9 @@ const rows = (code = 'R-0', time = NOW) => ['East', 'West'].flatMap((direction) 
 const report = (...paragraphs) => ({ asOf: NOW, paragraphs });
 const CLEAR = 'No traffic restrictions are reported for this area.';
 const state = (r, rep, dir = 'East', now = NOW) => judgeDirection({ rows: r, report: rep }, dir, now).state;
+// What the road report alone says. It sets the flag, not the box.
+const reported = (rep, dir = 'East', now = NOW) => judgeDirection({ rows: rows('R-0', now), report: rep }, dir, now).report.level;
+const flag = (r, rep, dir = 'East', now = NOW) => judgeDirection({ rows: r, report: rep }, dir, now).flag;
 const DOUBLES = 'Is closed to all single drive axle tractors pulling doubles from Applegate (Placer Co) to the Nevada State Line';
 
 test('the real closure of Dec 31, 2026 reads closed both ways', () => {
@@ -26,7 +29,8 @@ test('the real closure of Dec 31, 2026 reads closed both ways', () => {
   for (const d of ['East', 'West']) {
     assert.equal(state(realRows, realReport, d), 'closed');
     assert.equal(state(realRows, null, d), 'closed', 'from the chain feed alone');
-    assert.equal(state([], realReport, d), 'closed', 'from the report alone');
+    assert.equal(reported(realReport, d), 'closed', 'in the report too');
+    assert.equal(flag(realRows, realReport, d), null);
   }
 });
 
@@ -34,7 +38,7 @@ test('clear and fresh reads open', () => assert.equal(state(rows(), report(CLEAR
 
 test('old data is never open', () => {
   assert.equal(state(rows('R-0', NOW - MAX_AGE.chain - MIN), report(CLEAR)), 'unknown');
-  assert.equal(state(rows(), { ...report(CLEAR), asOf: NOW - MAX_AGE.report - MIN }), 'unknown');
+  assert.equal(reported({ ...report(CLEAR), asOf: NOW - MAX_AGE.report - MIN }), 'unknown');
   const one = rows(); one[0].time = NOW - MAX_AGE.chain - MIN;
   assert.equal(state(one, report(CLEAR)), 'unknown', 'one old sign is enough');
   assert.equal(state(realRows, realReport, 'East', NOW + 60 * MIN), 'unknown', 'an old closure is not kept either');
@@ -45,7 +49,9 @@ test('missing or broken data is never open', () => {
     assert.equal(state(r, report(CLEAR)), 'unknown');
   }
   for (const rep of [null, undefined, {}, report(), { asOf: null, paragraphs: [CLEAR] }, { asOf: NOW }]) {
-    assert.equal(state(rows(), rep), 'unknown');
+    assert.equal(reported(rep), 'unknown');
+    assert.equal(flag(rows(), rep), 'Road report unknown');
+    assert.equal(state(rows('MAX'), rep), 'max', 'the signs still answer');
   }
   const off = rows(); off[0].inService = false;
   assert.equal(state(off, report(CLEAR)), 'unknown', 'a sign out of service');
@@ -57,8 +63,8 @@ test('missing or broken data is never open', () => {
 test('a doubles-only closure is not a closure for this truck', () => {
   assert.equal(judgeParagraph(DOUBLES), 'note');
   assert.equal(judgeParagraph(`${DOUBLES} - Due to traction concerns`), 'note');
-  assert.equal(state(rows(), report(DOUBLES)), 'open');
-  assert.equal(state(rows('MAX'), report(DOUBLES)), 'max');
+  assert.equal(reported(report(DOUBLES)), 'open');
+  assert.equal(flag(rows('MAX'), report(DOUBLES)), null);
   assert.equal(state(rows('TTSD'), report(DOUBLES)), 'open');
 });
 
@@ -67,7 +73,7 @@ test('doubles wording mixed with anything else is not waved through', () => {
   assert.equal(judgeParagraph(`${DOUBLES} - Trucks are being held at Applegate`), 'unknown');
   assert.equal(judgeParagraph('Is closed to all single drive axle tractors at Applegate'), 'unknown');
   assert.equal(judgeParagraph('Is closed to all doubles at Applegate'), 'unknown');
-  assert.equal(state(rows(), report(DOUBLES, 'Is closed from Colfax (Placer Co) to the Nevada State line')), 'closed');
+  assert.equal(reported(report(DOUBLES, 'Is closed from Colfax (Placer Co) to the Nevada State line')), 'closed');
 });
 
 test('the real report of Jan 1, 2027: closed to semis, doubles held', () => {
@@ -77,9 +83,13 @@ test('the real report of Jan 1, 2027: closed to semis, doubles held', () => {
   const semis = rep.paragraphs.find((p) => /closed westbound/.test(p));
   assert.equal(judgeParagraph(held), 'note', held);
   assert.equal(judgeParagraph(semis), 'held', semis);
-  for (const d of ['East', 'West']) assert.equal(state(rows('MAX', now), rep, d, now), 'held');
+  for (const d of ['East', 'West']) {
+    assert.equal(reported(rep, d, now), 'held');
+    assert.equal(state(rows('MAX', now), rep, d, now), 'max', 'the box follows the signs');
+    assert.equal(flag(rows('MAX', now), rep, d, now), 'Road report: no trucks');
+  }
   const doublesOnly = { ...rep, paragraphs: [held, CLEAR] };
-  assert.equal(state(rows('MAX', now), doublesOnly, 'West', now), 'max');
+  assert.equal(reported(doublesOnly, 'West', now), 'open');
   // The same words about anything more than doubles still count.
   assert.equal(judgeParagraph(held.replace(' towing double trailers', '')), 'unknown');
   assert.equal(judgeParagraph(`${held} - All trucks are being held`), 'unknown');
@@ -105,8 +115,8 @@ test('report wording', () => {
 
 test('a direction only gets its own news; undirected news counts for both', () => {
   const rep = report('Westbound trucks are being held at Mogul', CLEAR);
-  assert.equal(state(rows(), rep, 'West'), 'held');
-  assert.equal(state(rows(), rep, 'East'), 'open');
+  assert.equal(reported(rep, 'West'), 'held');
+  assert.equal(reported(rep, 'East'), 'open');
   assert.deepEqual(directionsOf('Is closed at Colfax'), ['West', 'East']);
 });
 
@@ -153,8 +163,8 @@ test('camera list keeps only nearby I-80 cameras with a Caltrans picture', () =>
 });
 
 test('closures and holds at the state line count, and every answer has a label', () => {
-  assert.equal(state(rows(), report('Is closed at the Nevada State Line')), 'closed');
-  assert.equal(state(rows(), report('Westbound trucks are being held at the Nevada State Line'), 'West'), 'held');
+  assert.equal(reported(report('Is closed at the Nevada State Line')), 'closed');
+  assert.equal(reported(report('Westbound trucks are being held at the Nevada State Line'), 'West'), 'held');
   for (const s of ['open', 'chains', 'max', 'held', 'closed', 'unknown']) assert.ok(LABEL[s], s);
 });
 
@@ -222,17 +232,21 @@ test('the newest copy wins, and a copy with no time never does', () => {
   assert.equal(newest([{ asOf: null, paragraphs: [] }, undefined]), null);
 });
 
-test('says so when one source stops this truck and the other does not', () => {
-  const rep = parseReport(read('road-report-2027-01-01.html'));
-  const now = rep.asOf + MIN;
-  const ask = (r, p, at = NOW) => judgeDirection({ rows: r, report: p }, 'East', at);
-  const real = ask(rows('MAX', now), rep, now);
-  assert.equal(real.state, 'held');
-  assert.equal(real.conflict, true, 'Jan 1, 2027: report closed to semis, signs at max chains');
-  assert.equal(ask(rows('RC'), report(CLEAR)).conflict, true);
-  assert.equal(ask(rows('MAX'), report(CLEAR)).conflict, false);
-  assert.equal(ask(rows('TTA'), report('Is closed from Colfax (Placer Co) to the Nevada State line')).conflict, false);
-  assert.equal(ask(rows('MAX', NOW - 60 * MIN), report('Is closed from Colfax (Placer Co) to the Nevada State line')).conflict, false, 'an old source is not a disagreement');
+test('a road report that differs is flagged on the box', () => {
+  const shut = report('Is closed from Colfax (Placer Co) to the Nevada State line');
+  for (const code of ['R-0', 'R-2', 'MAX', 'NEW']) assert.equal(flag(rows(code), shut), 'Road report: no trucks', code);
+  assert.equal(flag(rows('RC'), report(CLEAR)), 'Road report disagrees');
+  assert.equal(flag(rows('TTA'), shut), null);
+  assert.equal(flag(rows('MAX'), report(CLEAR)), null);
+});
+
+test('each box matches the worst map pin in its direction', () => {
+  const order = ['note', 'open', 'chains', 'max', 'unknown', 'held', 'closed'];
+  const variants = [realRows, rows(), rows('R-2'), rows('MAX'), rows('TTA'), [...rows(), ...rows('NEW')], realRows.map((r) => ({ ...r, time: 0 }))];
+  for (const v of variants) for (const d of ['East', 'West']) {
+    const pins = groupPoints(v, NOW).filter((p) => p.direction === d).map((p) => p.level);
+    assert.equal(state(v, realReport, d), pins.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0]);
+  }
 });
 
 test('"from A to B" without a direction word is read in travel order', () => {

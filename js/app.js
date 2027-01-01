@@ -57,24 +57,26 @@ function drawStatus(now) {
   // Both answers first, so they fit on a phone screen together. The wording follows.
   const bar = answers.map((a) => el('div', { className: `answer ${a.state}` },
     el('h2', { textContent: `${a.direction}bound` }), el('strong', { textContent: LABEL[a.state] }),
-    a.conflict ? el('span', { textContent: 'Sources disagree' }) : null));
+    a.flag ? el('span', { textContent: a.flag }) : null));
   const details = answers.map((a) => {
     const dir = a.direction;
     const detail = el('article', { className: 'detail' }, el('h3', { textContent: `${dir}bound: ${LABEL[a.state]}` }));
-    if (a.conflict) {
-      detail.append(el('p', { className: 'lead', textContent: `Caltrans’ sources disagree. Road report: ${LABEL[a.report.level]}. Chain control signs: ${LABEL[a.chain.level]}. The box shows the stricter one. Call 800-427-7623 to confirm.` }));
-    }
     if (a.why) detail.append(el('p', { className: 'lead', textContent: `${a.why}.` }));
-
-    const lead = a.report.lines.filter((l) => l.level === a.report.level && !['note', 'open'].includes(l.level));
-    for (const l of lead) detail.append(el('p', { textContent: l.text }));
-    if (a.report.lines.length && !lead.length) detail.append(el('p', { textContent: 'The road report lists no restriction for this truck.' }));
-    detail.append(el('p', { className: 'time', textContent: `Caltrans road report: ${stamp(a.report.time)}` }));
-
     for (const l of a.chain.lines) {
       detail.append(el('p', {}, el('b', { textContent: `${l.places.slice(0, 3).join('; ')}${l.places.length > 3 ? ` and ${l.places.length - 3} more` : ''}: ` }), l.text));
     }
     detail.append(el('p', { className: 'time', textContent: `Chain control signs: ${stamp(a.chain.time)}` }));
+
+    const warn = {
+      'Road report: no trucks': 'Caltrans’ road report says trucks can’t go. The box follows the chain control signs. Call 800-427-7623 before you roll.',
+      'Road report disagrees': 'Caltrans’ road report doesn’t list this. The box follows the chain control signs. Call 800-427-7623 to confirm.',
+      'Road report unknown': `${a.report.why}. The box follows the chain control signs only.`,
+    }[a.flag];
+    if (warn) detail.append(el('p', { className: 'lead', textContent: warn }));
+    const lead = a.report.lines.filter((l) => l.level === a.report.level && !['note', 'open'].includes(l.level));
+    for (const l of lead) detail.append(el('p', { textContent: l.text }));
+    if (a.report.lines.length && !lead.length) detail.append(el('p', { textContent: 'The road report lists no restriction for this truck.' }));
+    detail.append(el('p', { className: 'time', textContent: `Caltrans road report: ${stamp(a.report.time)}` }));
 
     const rest = a.report.lines.filter((l) => !lead.includes(l));
     if (rest.length) {
